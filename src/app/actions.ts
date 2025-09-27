@@ -17,6 +17,7 @@ import {
   type CurateContentBasedOnAssessmentInput,
 } from '@/ai/flows/curate-content-based-on-assessment';
 import { conversationalTutor } from '@/ai/flows/conversational-tutor';
+import { askAboutDocument } from '@/ai/flows/ask-about-document';
 
 
 import type { Agent, ResponseLength, QuizQuestion, TraceStep } from '@/lib/types';
@@ -24,7 +25,6 @@ import { curriculumData } from '@/lib/mock-data';
 
 export async function runConversationalTutor(
   message: string,
-  topic: string,
   gradeLevel: number,
   responseLength: ResponseLength
 ) {
@@ -35,7 +35,6 @@ export async function runConversationalTutor(
 
   const tutorInput = {
     message,
-    topic,
     gradeLevel,
     responseLength
   };
@@ -44,6 +43,25 @@ export async function runConversationalTutor(
 
   return {
     finalOutput: tutorOutput.response,
+    trace,
+  };
+}
+
+export async function runAskAboutDocument(
+  docUri: string,
+  question: string,
+) {
+  const trace: TraceStep[] = [];
+  const addTrace = (agent: Agent, input: any, output: any) => {
+    trace.push({ agent, input, output, timestamp: new Date().toISOString() });
+  };
+
+  const input = { docUri, question };
+  const output = await askAboutDocument(input);
+  addTrace('Document Q&A', { question }, output); // Don't trace the whole data URI
+
+  return {
+    finalOutput: output.answer,
     trace,
   };
 }

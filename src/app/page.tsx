@@ -8,22 +8,20 @@ import { z } from "zod";
 import { v4 as uuidv4 } from 'uuid';
 
 import type { Message, ChatSession, ResponseLength } from "@/lib/types";
-import { runConversationalTutor } from "@/app/actions";
-import { topics } from "@/lib/mock-data";
+import { runConversationalTutor, runAskAboutDocument } from "@/app/actions";
 import { saveToLocalStorage, loadFromLocalStorage } from "@/lib/utils";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { IlmSaathiLogo } from "@/components/icons";
 import { ChatMessage } from "@/components/chat/chat-message";
 import { AgentTraceView } from "@/components/chat/agent-trace-view";
 import { ChatHistorySidebar } from "@/components/chat/chat-history-sidebar";
-import { Send, BookCopy, SlidersHorizontal, TextQuote, GraduationCap, Binary } from "lucide-react";
+import { Send, SlidersHorizontal, TextQuote, GraduationCap, Binary, FileUp, Paperclip } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Slider } from "@/components/ui/slider";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -42,6 +40,7 @@ export default function Home() {
   const [responseLength, setResponseLength] = useState<ResponseLength>('Medium');
 
   const viewportRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof ChatFormSchema>>({
@@ -49,7 +48,6 @@ export default function Home() {
     defaultValues: { message: "" },
   });
 
-  // Load sessions from local storage on initial render
   useEffect(() => {
     const savedSessions = loadFromLocalStorage<ChatSession[]>("chatSessions", []);
     setSessions(savedSessions);
@@ -58,14 +56,12 @@ export default function Home() {
     }
   }, [activeSessionId]);
 
-  // Save sessions to local storage whenever they change
   useEffect(() => {
     if (sessions.length > 0) {
       saveToLocalStorage("chatSessions", sessions);
     }
   }, [sessions]);
   
-  // Auto-scroll to bottom of chat
   useEffect(() => {
     if (viewportRef.current) {
       viewportRef.current.scrollTop = viewportRef.current.scrollHeight;
@@ -98,18 +94,22 @@ export default function Home() {
     updateSession(activeSession.id, { messages: [...updatedMessages, loadingMessage] });
 
     try {
-      const result = await runConversationalTutor(
-        data.message,
-        activeSession.topic,
-        gradeLevel,
-        responseLength
-      );
+      let result;
+      if (activeSession.document) {
+        result = await runAskAboutDocument(activeSession.document.dataUri, data.message);
+      } else {
+        result = await runConversationalTutor(
+          data.message,
+          gradeLevel,
+          responseLength
+        );
+      }
       
       const newTrace = [...(activeSession.trace || []), ...result.trace];
       
       const agentResponseMessage: Message = {
         id: uuidv4(),
-        agent: "Language Bridge",
+        agent: activeSession.document ? "Document Q&A" : "Language Bridge",
         content: result.finalOutput,
       };
 
@@ -134,28 +134,47 @@ export default function Home() {
       setIsLoading(false);
     }
   };
+  
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file && activeSessionId) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUri = e.target?.result as string;
+        updateSession(activeSessionId, { document: { name: file.name, dataUri } });
+        
+        const systemMessage: Message = {
+            id: uuidv4(),
+            agent: 'System',
+            content: `Attached document: "${file.name}". You can now ask questions about it.`,
+        };
+        updateSession(activeSessionId, {
+            messages: [...(activeSession?.messages || []), systemMessage],
+        });
+
+        toast({
+          title: "Document Uploaded",
+          description: `${file.name} is ready. You can start asking questions.`,
+        });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const updateSession = (sessionId: string, updates: Partial<ChatSession>) => {
     setSessions(prev =>
       prev.map(s => (s.id === sessionId ? { ...s, ...updates } : s))
     );
   };
-  
-  const handleTopicChange = (newTopic: string) => {
-    if (activeSession) {
-      updateSession(activeSession.id, { topic: newTopic });
-    }
-  };
 
   const createNewSession = () => {
     const newSession: ChatSession = {
       id: uuidv4(),
-      topic: topics[0],
       startTime: new Date().toISOString(),
       messages: [{
         id: uuidv4(),
         agent: "System",
-        content: `Welcome to IlmSaathi! I am your personal learning assistant. Select a topic and ask me anything about it.`,
+        content: `Welcome to IlmSaathi! I am your personal learning assistant. Ask me anything, or upload a document to get started.`,
       }],
       trace: [],
     };
@@ -169,7 +188,6 @@ export default function Home() {
       const remainingSessions = sessions.filter(s => s.id !== sessionId);
       setActiveSessionId(remainingSessions.length > 0 ? remainingSessions[remainingSessions.length - 1].id : null);
     }
-     // Also remove from local storage if it's the last one
     if (sessions.length === 1) {
       localStorage.removeItem("chatSessions");
     }
@@ -199,6 +217,12 @@ export default function Home() {
                     <IlmSaathiLogo className="h-8 w-8 text-primary" />
                     <CardTitle className="font-headline text-2xl tracking-tight">IlmSaathi</CardTitle>
                   </div>
+                  {activeSession?.document && (
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Paperclip className="h-4 w-4" />
+                      <span className="truncate max-w-xs">{activeSession.document.name}</span>
+                    </div>
+                  )}
               </CardHeader>
               <Separator />
               <CardContent className="flex-1 p-0 flex flex-col overflow-hidden">
@@ -225,7 +249,7 @@ export default function Home() {
                           <FormItem className="flex-grow">
                             <FormControl>
                               <Textarea
-                                placeholder={activeSession ? `Ask a question about ${activeSession.topic}...` : 'Select a session to start'}
+                                placeholder={activeSession?.document ? `Ask about ${activeSession.document.name}...` : 'Ask an educational question...'}
                                 className="resize-none"
                                 {...field}
                                 disabled={isLoading || !activeSession}
@@ -268,18 +292,18 @@ export default function Home() {
                 </DialogHeader>
                 <div className="space-y-6 pt-4">
                   <div className="space-y-2">
-                      <Label className="flex items-center gap-2 text-sm font-medium">
-                        <BookCopy className="h-5 w-5 text-muted-foreground" />
-                        <span>Topic</span>
-                      </Label>
-                      <Select value={activeSession?.topic} onValueChange={handleTopicChange} disabled={!activeSession}>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select Topic" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {topics.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      onChange={handleFileChange}
+                      className="hidden"
+                      accept=".pdf"
+                      disabled={!activeSession}
+                    />
+                    <Button onClick={() => fileInputRef.current?.click()} disabled={!activeSession} className="w-full">
+                      <FileUp className="mr-2 h-5 w-5" />
+                      Upload PDF
+                    </Button>
                   </div>
                   <div className="space-y-2">
                       <Label htmlFor="grade-level" className="flex items-center gap-2 text-sm font-medium">
@@ -293,7 +317,7 @@ export default function Home() {
                           step={1}
                           value={[gradeLevel]}
                           onValueChange={(value) => setGradeLevel(value[0])}
-                          disabled={!activeSession}
+                          disabled={!activeSession || !!activeSession.document}
                       />
                   </div>
                   <div className="space-y-3">
@@ -305,7 +329,7 @@ export default function Home() {
                           value={responseLength}
                           onValueChange={(value) => setResponseLength(value as ResponseLength)}
                           className="flex items-center space-x-4"
-                          disabled={!activeSession}>
+                          disabled={!activeSession || !!activeSession.document}>
                           <div className="flex items-center space-x-2">
                               <RadioGroupItem value="Short" id="short" />
                               <Label htmlFor="short" className="font-normal">Short</Label>

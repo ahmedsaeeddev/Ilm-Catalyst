@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Loader2,
   GraduationCap,
+  FileText
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -26,6 +27,7 @@ const agentDetails: Record<
   "Content Curation": { icon: BookOpenText, color: "bg-orange-500 text-white", name: "Content Curator" },
   "Language Bridge": { icon: GraduationCap, color: "bg-green-500 text-white", name: "IlmSaathi" },
   "Safety & Policy": { icon: ShieldCheck, color: "bg-red-500 text-white", name: "Safety Agent" },
+  "Document Q&A": { icon: FileText, color: "bg-teal-500 text-white", name: "Document Assistant" },
 };
 
 interface ChatMessageProps {
@@ -69,7 +71,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
               <span>{content}</span>
             </div>
           ) : (
-            content
+            <div className="prose-p:whitespace-pre-wrap">{content}</div>
           )}
         </div>
         <p className="text-xs text-muted-foreground mt-1.5 px-1">{details.name}</p>

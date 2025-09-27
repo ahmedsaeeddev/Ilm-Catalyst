@@ -2,6 +2,7 @@ import type { GenerateSimplifiedExplanationOutput } from "@/ai/flows/generate-si
 import type { InferMasteryAndDetectMisconceptionsOutput } from "@/ai/flows/infer-mastery-and-detect-misconceptions";
 import type { AdjustLearningPathOutput } from "@/ai/flows/adjust-learning-path-dynamically";
 import type { CurateContentBasedOnAssessmentOutput } from "@/ai/flows/curate-content-based-on-assessment";
+import { AskAboutDocumentOutput } from "@/ai/flows/ask-about-document";
 
 export type Agent =
   | "Assessment"
@@ -9,6 +10,7 @@ export type Agent =
   | "Language Bridge"
   | "Adaptation"
   | "Safety & Policy"
+  | "Document Q&A"
   | "System"
   | "User";
 
@@ -21,10 +23,13 @@ export type Message = {
 
 export type ChatSession = {
   id: string;
-  topic: string;
   startTime: string;
   messages: Message[];
   trace: TraceStep[];
+  document?: {
+    name: string;
+    dataUri: string;
+  }
 }
 
 export type TraceStep = {
@@ -55,4 +60,5 @@ export type AgentOutput =
   | GenerateSimplifiedExplanationOutput
   | InferMasteryAndDetectMisconceptionsOutput
   | AdjustLearningPathOutput
-  | CurateContentBasedOnAssessmentOutput;
+  | CurateContentBasedOnAssessmentOutput
+  | AskAboutDocumentOutput;
