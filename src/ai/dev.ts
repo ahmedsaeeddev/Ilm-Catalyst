@@ -6,4 +6,3 @@ import '@/ai/flows/infer-mastery-and-detect-misconceptions.ts';
 import '@/ai/flows/adjust-learning-path-dynamically.ts';
 import '@/ai/flows/curate-content-based-on-assessment.ts';
 import '@/ai/flows/conversational-tutor.ts';
-import '@/ai/flows/generate-image-for-concept.ts';

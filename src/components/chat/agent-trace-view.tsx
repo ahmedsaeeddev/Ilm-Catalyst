@@ -56,5 +56,3 @@ export function AgentTraceView({ trace }: { trace: TraceStep[] }) {
     </ScrollArea>
   );
 }
-
-    
