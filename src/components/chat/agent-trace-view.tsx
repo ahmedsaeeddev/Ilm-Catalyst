@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { TraceStep } from "@/lib/types";
@@ -21,7 +22,7 @@ export function AgentTraceView({ trace }: { trace: TraceStep[] }) {
 
   return (
     <ScrollArea className="h-full">
-      <Accordion type="single" collapsible className="w-full px-4 pb-4">
+      <Accordion type="single" collapsible className="w-full px-6 pb-4">
         {trace.map((step, index) => (
           <AccordionItem value={`item-${index}`} key={index}>
             <AccordionTrigger>
@@ -55,3 +56,5 @@ export function AgentTraceView({ trace }: { trace: TraceStep[] }) {
     </ScrollArea>
   );
 }
+
+    
