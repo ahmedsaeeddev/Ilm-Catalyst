@@ -26,7 +26,7 @@ const AdjustLearningPathInputSchema = z.object({
   currentDifficulty: z
     .string()
     .describe('The current difficulty level of the learning material.'),
-  masteryLevel: z
+  currentMasteryLevel: z
     .string()
     .describe('The current mastery level of the student.'),
 });
@@ -58,7 +58,7 @@ const prompt = ai.definePrompt({
   - Time on task: {{{timeOnTask}}}
   - Hints requested: {{{hintsRequested}}}
   - Current difficulty: {{{currentDifficulty}}}
-  - Current mastery level: {{{masteryLevel}}}
+  - Current mastery level: {{{currentMasteryLevel}}}
 
   Reason your suggestion step by step, and respond with JSON. Ensure the suggested difficulty and mastery level are appropriate given the student's prior performance and current skill level.
 
