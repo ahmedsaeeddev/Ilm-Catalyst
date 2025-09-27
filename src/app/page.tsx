@@ -36,6 +36,7 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
   const [language, setLanguage] = useState<Language>("English");
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof ChatFormSchema>>({
@@ -61,8 +62,8 @@ export default function Home() {
   
   // Auto-scroll to bottom of chat
   useEffect(() => {
-    if (scrollAreaRef.current) {
-      scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
+    if (viewportRef.current) {
+      viewportRef.current.scrollTop = viewportRef.current.scrollHeight;
     }
   }, [sessions, activeSessionId]);
 
@@ -198,7 +199,7 @@ export default function Home() {
               </CardHeader>
               <Separator />
               <CardContent className="flex-grow p-0 flex flex-col">
-                <ScrollArea className="flex-grow p-4 md:p-6" ref={scrollAreaRef}>
+                <ScrollArea className="flex-grow p-4 md:p-6" viewportRef={viewportRef}>
                   <div className="space-y-6">
                     {activeSession?.messages.map((msg) => (
                       <ChatMessage key={msg.id} message={msg} />
