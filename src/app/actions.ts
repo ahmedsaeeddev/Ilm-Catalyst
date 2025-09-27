@@ -17,6 +17,8 @@ import {
   type CurateContentBasedOnAssessmentInput,
 } from '@/ai/flows/curate-content-based-on-assessment';
 import { conversationalTutor } from '@/ai/flows/conversational-tutor';
+import { generateImageForConcept } from '@/ai/flows/generate-image-for-concept';
+
 
 import type { Agent, ResponseLength, QuizQuestion, TraceStep } from '@/lib/types';
 import { curriculumData } from '@/lib/mock-data';
@@ -45,6 +47,11 @@ export async function runConversationalTutor(
     finalOutput: tutorOutput.response,
     trace,
   };
+}
+
+export async function runImageGeneration(concept: string) {
+  const result = await generateImageForConcept({ concept });
+  return result.imageUrl;
 }
 
 

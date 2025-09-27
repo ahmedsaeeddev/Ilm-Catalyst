@@ -8,7 +8,7 @@ import { z } from "zod";
 import { v4 as uuidv4 } from 'uuid';
 
 import type { Message, ChatSession, ResponseLength } from "@/lib/types";
-import { runConversationalTutor } from "@/app/actions";
+import { runConversationalTutor, runImageGeneration } from "@/app/actions";
 import { topics } from "@/lib/mock-data";
 import { saveToLocalStorage, loadFromLocalStorage } from "@/lib/utils";
 
@@ -23,12 +23,12 @@ import { IlmSaathiLogo } from "@/components/icons";
 import { ChatMessage } from "@/components/chat/chat-message";
 import { AgentTraceView } from "@/components/chat/agent-trace-view";
 import { ChatHistorySidebar } from "@/components/chat/chat-history-sidebar";
-import { Send, BookCopy, SlidersHorizontal, TextQuote, GraduationCap, Binary, X } from "lucide-react";
+import { Send, BookCopy, SlidersHorizontal, TextQuote, GraduationCap, Binary, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Slider } from "@/components/ui/slider";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 const ChatFormSchema = z.object({
   message: z.string().min(1, "Message cannot be empty."),
@@ -40,6 +40,7 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
   const [gradeLevel, setGradeLevel] = useState(8);
   const [responseLength, setResponseLength] = useState<ResponseLength>('Medium');
+  const [visualizingMessageId, setVisualizingMessageId] = useState<string | null>(null);
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
@@ -73,6 +74,37 @@ export default function Home() {
   }, [sessions, activeSessionId]);
 
   const activeSession = sessions.find(s => s.id === activeSessionId);
+
+  const handleVisualize = async (message: Message) => {
+    if (typeof message.content !== 'string' || !activeSession) return;
+    
+    setVisualizingMessageId(message.id);
+    try {
+      const imageUrl = await runImageGeneration(message.content);
+      const imageMessage: Message = {
+        id: uuidv4(),
+        agent: 'System',
+        content: <img src={imageUrl} alt="Generated concept visualization" className="rounded-md" />,
+        isVisualization: true,
+        relatedTo: message.id
+      }
+      
+      const messageIndex = activeSession.messages.findIndex(m => m.id === message.id);
+      const newMessages = [...activeSession.messages];
+      newMessages.splice(messageIndex + 1, 0, imageMessage);
+      updateSession(activeSession.id, { messages: newMessages });
+
+    } catch (error) {
+      console.error("Image generation error:", error);
+      toast({
+        title: "Visualization Failed",
+        description: "Could not generate an image for this concept. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setVisualizingMessageId(null);
+    }
+  };
 
   const handleFormSubmit = async (data: z.infer<typeof ChatFormSchema>) => {
     if (!activeSession) return;
@@ -205,7 +237,12 @@ export default function Home() {
                 <ScrollArea className="flex-grow p-4 md:p-6" viewportRef={viewportRef}>
                   <div className="space-y-6">
                     {activeSession?.messages.map((msg) => (
-                      <ChatMessage key={msg.id} message={msg} />
+                      <ChatMessage 
+                        key={msg.id} 
+                        message={msg}
+                        onVisualize={handleVisualize}
+                        isVisualizing={visualizingMessageId === msg.id}
+                      />
                     ))}
                   </div>
                 </ScrollArea>

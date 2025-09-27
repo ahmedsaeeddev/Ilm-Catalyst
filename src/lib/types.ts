@@ -17,6 +17,8 @@ export type Message = {
   agent: Agent;
   content: React.ReactNode;
   isLoading?: boolean;
+  isVisualization?: boolean;
+  relatedTo?: string;
 };
 
 export type ChatSession = {

@@ -3,6 +3,7 @@
 import type { Message, Agent } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
   Bot,
   User,
@@ -11,7 +12,8 @@ import {
   GitFork,
   ShieldCheck,
   Loader2,
-  GraduationCap
+  GraduationCap,
+  Sparkles,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -28,35 +30,47 @@ const agentDetails: Record<
   "Safety & Policy": { icon: ShieldCheck, color: "bg-red-500 text-white", name: "Safety Agent" },
 };
 
-export function ChatMessage({ message }: { message: Message }) {
-  const { agent, content, isLoading } = message;
+interface ChatMessageProps {
+  message: Message;
+  onVisualize: (message: Message) => void;
+  isVisualizing: boolean;
+}
+
+export function ChatMessage({ message, onVisualize, isVisualizing }: ChatMessageProps) {
+  const { agent, content, isLoading, isVisualization } = message;
   const isUser = agent === "User";
   const details = agentDetails[agent];
+
+  const canVisualize = agent === 'Language Bridge' && typeof content === 'string' && !isVisualization;
 
   return (
     <div
       className={cn(
-        "flex items-start gap-3",
+        "flex items-start gap-3 group/message",
         isUser ? "flex-row-reverse" : "flex-row"
       )}
     >
-      <Avatar className="shadow-sm">
-        <AvatarFallback className={cn(details.color, "font-bold")}>
-          <details.icon className="h-5 w-5" />
-        </AvatarFallback>
-      </Avatar>
+      {!isVisualization && (
+        <Avatar className="shadow-sm">
+          <AvatarFallback className={cn(details.color, "font-bold")}>
+            <details.icon className="h-5 w-5" />
+          </AvatarFallback>
+        </Avatar>
+      )}
       <div
         className={cn(
           "flex flex-col max-w-[85%]",
-          isUser ? "items-end" : "items-start"
+          isUser ? "items-end" : "items-start",
+          isVisualization ? "w-full items-center" : ""
         )}
       >
         <div
           className={cn(
-            "rounded-xl px-4 py-3 shadow-md prose prose-sm max-w-none prose-p:my-2",
+            "rounded-xl px-4 py-3 shadow-md prose prose-sm max-w-none prose-p:my-2 relative",
             isUser
               ? "bg-primary text-primary-foreground rounded-br-none"
-              : "bg-card text-card-foreground rounded-bl-none"
+              : "bg-card text-card-foreground rounded-bl-none",
+            isVisualization ? "bg-transparent shadow-none p-0 w-full md:w-3/4" : ""
           )}
         >
           {isLoading ? (
@@ -67,8 +81,30 @@ export function ChatMessage({ message }: { message: Message }) {
           ) : (
             content
           )}
+
+          {canVisualize && (
+             <div className="absolute -bottom-4 -right-4">
+                <Button
+                    size="icon"
+                    variant="ghost"
+                    className="rounded-full h-8 w-8 opacity-0 group-hover/message:opacity-100 transition-opacity"
+                    onClick={() => onVisualize(message)}
+                    disabled={isVisualizing}
+                    title="Visualize this concept"
+                >
+                    {isVisualizing ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                        <Sparkles className="h-4 w-4 text-amber-500" />
+                    )}
+                </Button>
+            </div>
+          )}
+
         </div>
-        <p className="text-xs text-muted-foreground mt-1.5 px-1">{details.name}</p>
+        {!isVisualization && (
+          <p className="text-xs text-muted-foreground mt-1.5 px-1">{details.name}</p>
+        )}
       </div>
     </div>
   );
