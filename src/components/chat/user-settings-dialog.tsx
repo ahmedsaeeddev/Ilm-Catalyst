@@ -18,7 +18,7 @@ interface UserSettingsDialogProps {
 }
 
 export function UserSettingsDialog({ open, onOpenChange }: UserSettingsDialogProps) {
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
   const [displayName, setDisplayName] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -37,7 +37,8 @@ export function UserSettingsDialog({ open, onOpenChange }: UserSettingsDialogPro
       setIsUploading(true);
       try {
         const photoURL = await uploadProfileImage(user.uid, file);
-        await updateUserProfile({ photoURL });
+        const updatedUser = await updateUserProfile({ photoURL });
+        setUser(updatedUser); // Update auth context
         toast({ title: 'Success', description: 'Profile picture updated.' });
       } catch (error) {
         toast({ title: 'Error', description: 'Failed to upload image.', variant: 'destructive' });
@@ -50,7 +51,8 @@ export function UserSettingsDialog({ open, onOpenChange }: UserSettingsDialogPro
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      await updateUserProfile({ displayName });
+      const updatedUser = await updateUserProfile({ displayName });
+      setUser(updatedUser); // Update auth context
       toast({ title: 'Success', description: 'Profile updated successfully.' });
       onOpenChange(false);
     } catch (error) {
