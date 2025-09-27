@@ -172,13 +172,13 @@ export async function deleteSessionFromFirestore(userId: string, sessionId: stri
   }
 }
 
-export async function updateUserProfile(profileData: { displayName?: string, photoURL?: string }): Promise<User> {
+export async function updateUserProfile(profileData: { displayName?: string, photoURL?: string }): Promise<{ uid: string, email: string | null, displayName: string | null, photoURL: string | null }> {
   const user = auth.currentUser;
   if (user) {
     await updateProfile(user, profileData);
     // We need to return a serializable user object, not the Firebase User object itself.
     const { uid, email, displayName, photoURL } = user;
-    return { uid, email, displayName, photoURL } as User;
+    return { uid, email, displayName, photoURL };
   }
   throw new Error("User not authenticated");
 }

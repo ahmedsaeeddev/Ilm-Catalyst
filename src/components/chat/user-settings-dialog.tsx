@@ -49,6 +49,7 @@ export function UserSettingsDialog({ open, onOpenChange }: UserSettingsDialogPro
   };
 
   const handleSave = async () => {
+    if(!user) return;
     setIsSaving(true);
     try {
       const updatedUser = await updateUserProfile({ displayName });
