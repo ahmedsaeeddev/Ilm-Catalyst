@@ -34,7 +34,7 @@ export type TraceStep = {
   timestamp: string;
 };
 
-export type Language = "English" | "Urdu";
+export type Language = "English" | "Urdu" | "Punjabi" | "Sindhi" | "Pashto";
 
 export type QuizQuestion = {
   id: string;

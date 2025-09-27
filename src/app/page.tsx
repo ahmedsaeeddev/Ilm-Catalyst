@@ -276,6 +276,9 @@ export default function Home() {
                     <SelectContent>
                       <SelectItem value="English">English</SelectItem>
                       <SelectItem value="Urdu">Urdu</SelectItem>
+                      <SelectItem value="Punjabi">Punjabi</SelectItem>
+                      <SelectItem value="Sindhi">Sindhi</SelectItem>
+                      <SelectItem value="Pashto">Pashto</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

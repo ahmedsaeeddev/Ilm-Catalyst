@@ -13,7 +13,7 @@ import { z } from 'genkit';
 const ConversationalTutorInputSchema = z.object({
   message: z.string().describe('The student’s message or question.'),
   topic: z.string().describe('The current educational topic being discussed.'),
-  language: z.enum(['Urdu', 'English']).describe('The language for the response.'),
+  language: z.enum(['Urdu', 'English', 'Punjabi', 'Sindhi', 'Pashto']).describe('The language for the response.'),
 });
 export type ConversationalTutorInput = z.infer<
   typeof ConversationalTutorInputSchema
