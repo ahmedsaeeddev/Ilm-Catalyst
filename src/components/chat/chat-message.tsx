@@ -8,7 +8,6 @@ import {
   User,
   FileQuestion,
   BookOpenText,
-  Languages,
   GitFork,
   ShieldCheck,
   Loader2,
@@ -25,7 +24,7 @@ const agentDetails: Record<
   Assessment: { icon: FileQuestion, color: "bg-blue-500 text-white", name: "Assessment Agent" },
   Adaptation: { icon: GitFork, color: "bg-purple-500 text-white", name: "Adaptation Agent" },
   "Content Curation": { icon: BookOpenText, color: "bg-orange-500 text-white", name: "Content Curator" },
-  "Language Bridge": { icon: GraduationCap, color: "bg-green-500 text-white", name: "Tutor" },
+  "Language Bridge": { icon: GraduationCap, color: "bg-green-500 text-white", name: "IlmSaathi" },
   "Safety & Policy": { icon: ShieldCheck, color: "bg-red-500 text-white", name: "Safety Agent" },
 };
 

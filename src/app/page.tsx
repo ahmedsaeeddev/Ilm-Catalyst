@@ -6,9 +6,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { v4 as uuidv4 } from 'uuid';
 
-import type { Agent, Message, TraceStep, Language, QuizQuestion } from "@/lib/types";
-import { quizQuestions } from "@/lib/mock-data";
-import { runFullAgentWorkflow } from "@/app/actions";
+import type { Message, TraceStep, Language } from "@/lib/types";
+import { runConversationalTutor } from "@/app/actions";
+import { topics } from "@/lib/mock-data";
 
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,8 +20,8 @@ import { Separator } from "@/components/ui/separator";
 import { IlmSaathiLogo } from "@/components/icons";
 import { ChatMessage } from "@/components/chat/chat-message";
 import { AgentTraceView } from "@/components/chat/agent-trace-view";
-import { Download, Languages, Send } from "lucide-react";
-import { Progress } from "@/components/ui/progress";
+import { Download, Languages, Send, BookCopy } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 
 const ChatFormSchema = z.object({
@@ -32,11 +32,10 @@ export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [trace, setTrace] = useState<TraceStep[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number | null>(null);
   const [language, setLanguage] = useState<Language>("English");
-  const [lessonStarted, setLessonStarted] = useState(false);
+  const [topic, setTopic] = useState<string>(topics[0]);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const [progress, setProgress] = useState(0);
+  const { toast } = useToast();
 
   const form = useForm<z.infer<typeof ChatFormSchema>>({
     resolver: zodResolver(ChatFormSchema),
@@ -48,44 +47,18 @@ export default function Home() {
       scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
     }
   }, [messages]);
-
-  useEffect(() => {
-    if (lessonStarted && currentQuestionIndex !== null) {
-      const newProgress = ((currentQuestionIndex) / quizQuestions.length) * 100;
-      setProgress(newProgress);
-    }
-  }, [currentQuestionIndex, lessonStarted]);
   
-  const startLesson = () => {
-    setLessonStarted(true);
-    const firstQuestionIndex = 0;
-    setCurrentQuestionIndex(firstQuestionIndex);
-    const firstQuestion = quizQuestions[firstQuestionIndex];
+  useEffect(() => {
     setMessages([
-      {
-        id: uuidv4(),
-        agent: "System",
-        content: `Welcome to IlmSaathi! Let's begin your learning journey. Here is your first question:`,
-      },
-      {
-        id: uuidv4(),
-        agent: "Assessment",
-        content: (
-          <div>
-            <p className="font-bold">{firstQuestion.question}</p>
-            <ul className="mt-2 list-disc list-inside">
-              {firstQuestion.options.map((opt) => <li key={opt}>{opt}</li>)}
-            </ul>
-          </div>
-        ),
-      },
+        {
+          id: uuidv4(),
+          agent: "System",
+          content: `Welcome to IlmSaathi! I am your personal learning assistant. Select a topic and ask me anything about it.`,
+        },
     ]);
-    setTrace([]);
-  };
+  }, []);
 
   const handleFormSubmit = async (data: z.infer<typeof ChatFormSchema>) => {
-    if (currentQuestionIndex === null) return;
-
     const userMessage: Message = {
       id: uuidv4(),
       agent: "User",
@@ -98,16 +71,15 @@ export default function Home() {
     const loadingMessage: Message = {
       id: uuidv4(),
       agent: "System",
-      content: "The agents are working on your personalized lesson...",
+      content: "IlmSaathi is thinking...",
       isLoading: true,
     };
     setMessages((prev) => [...prev, loadingMessage]);
 
     try {
-      const currentQuestion: QuizQuestion = quizQuestions[currentQuestionIndex];
-      const result = await runFullAgentWorkflow(
+      const result = await runConversationalTutor(
         data.message,
-        currentQuestion,
+        topic,
         language
       );
       
@@ -119,49 +91,7 @@ export default function Home() {
         content: result.finalOutput,
       };
 
-      const nextQuestionIndex = (currentQuestionIndex + 1);
-      
-      if (nextQuestionIndex >= quizQuestions.length) {
-        setMessages(prev => [
-          ...prev.filter(m => !m.isLoading),
-          agentResponseMessage,
-          {
-            id: uuidv4(),
-            agent: "System",
-            content: "Congratulations! You have completed all the questions.",
-          }
-        ]);
-        setProgress(100);
-        setCurrentQuestionIndex(null);
-        setIsLoading(false);
-        return;
-      }
-
-      setCurrentQuestionIndex(nextQuestionIndex);
-      const nextQuestion = quizQuestions[nextQuestionIndex];
-
-      const nextQuestionMessages: Message[] = [
-        {
-          id: uuidv4(),
-          agent: "System",
-          content: "Great job! Here is your next lesson and question based on your progress.",
-        },
-        agentResponseMessage,
-        {
-          id: uuidv4(),
-          agent: "Assessment",
-          content: (
-            <div>
-              <p className="font-bold">{nextQuestion.question}</p>
-              <ul className="mt-2 list-disc list-inside">
-                {nextQuestion.options.map((opt) => <li key={opt}>{opt}</li>)}
-              </ul>
-            </div>
-          ),
-        },
-      ];
-
-      setMessages(prev => [...prev.filter(m => !m.isLoading), ...nextQuestionMessages]);
+      setMessages(prev => [...prev.filter(m => !m.isLoading), agentResponseMessage]);
     } catch (error) {
       console.error("Agent workflow error:", error);
       const errorMessage: Message = {
@@ -170,6 +100,11 @@ export default function Home() {
         content: "An error occurred. Please try again.",
       };
       setMessages(prev => [...prev.filter(m => !m.isLoading), errorMessage]);
+      toast({
+        title: "Error",
+        description: "There was an error processing your request.",
+        variant: "destructive",
+      });
     } finally {
       setIsLoading(false);
     }
@@ -194,6 +129,18 @@ export default function Home() {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
+  
+  const handleTopicChange = (newTopic: string) => {
+    setTopic(newTopic);
+    setMessages([
+        {
+          id: uuidv4(),
+          agent: "System",
+          content: `Topic changed to ${newTopic}. How can I help you learn about it?`,
+        },
+    ]);
+    setTrace([]);
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col p-4 md:p-6 lg:p-8">
@@ -215,64 +162,42 @@ export default function Home() {
                   ))}
                 </div>
               </ScrollArea>
-              {lessonStarted && (
-                <>
-                  <Separator />
-                  <CardFooter className="p-4 flex-col items-start gap-2">
-                     <Progress value={progress} className="w-full h-2" />
-                     <p className="text-xs text-muted-foreground self-center">
-                       {`Lesson Progress: ${currentQuestionIndex !== null ? currentQuestionIndex : 0} / ${quizQuestions.length}`}
-                     </p>
-                  </CardFooter>
-                </>
-              )}
+              
               <Separator />
               <div className="p-4 bg-card rounded-b-xl">
-                {lessonStarted ? (
-                  currentQuestionIndex !== null ? (
-                    <Form {...form}>
-                      <form
-                        onSubmit={form.handleSubmit(handleFormSubmit)}
-                        className="flex items-start gap-4"
-                      >
-                        <FormField
-                          control={form.control}
-                          name="message"
-                          render={({ field }) => (
-                            <FormItem className="flex-grow">
-                              <FormControl>
-                                <Textarea
-                                  placeholder="Type your answer here..."
-                                  className="resize-none"
-                                  {...field}
-                                  disabled={isLoading}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter' && !e.shiftKey) {
-                                      e.preventDefault();
-                                      form.handleSubmit(handleFormSubmit)();
-                                    }
-                                  }}
-                                />
-                              </FormControl>
-                            </FormItem>
-                          )}
-                        />
-                        <Button type="submit" size="icon" disabled={isLoading} className="rounded-full flex-shrink-0">
-                          <Send className="h-5 w-5" />
-                          <span className="sr-only">Send</span>
-                        </Button>
-                      </form>
-                    </Form>
-                  ) : (
-                     <div className="text-center text-muted-foreground">You have completed the lesson!</div>
-                  )
-                ) : (
-                  <div className="flex justify-center">
-                    <Button onClick={startLesson} size="lg" className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-full px-8 py-6 text-lg font-bold shadow-lg transition-transform transform hover:scale-105">
-                      Start Your Lesson
+                <Form {...form}>
+                  <form
+                    onSubmit={form.handleSubmit(handleFormSubmit)}
+                    className="flex items-start gap-4"
+                  >
+                    <FormField
+                      control={form.control}
+                      name="message"
+                      render={({ field }) => (
+                        <FormItem className="flex-grow">
+                          <FormControl>
+                            <Textarea
+                              placeholder="Ask a question about the selected topic..."
+                              className="resize-none"
+                              {...field}
+                              disabled={isLoading}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' && !e.shiftKey) {
+                                  e.preventDefault();
+                                  form.handleSubmit(handleFormSubmit)();
+                                }
+                              }}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <Button type="submit" size="icon" disabled={isLoading} className="rounded-full flex-shrink-0">
+                      <Send className="h-5 w-5" />
+                      <span className="sr-only">Send</span>
                     </Button>
-                  </div>
-                )}
+                  </form>
+                </Form>
               </div>
             </CardContent>
           </Card>
@@ -286,11 +211,25 @@ export default function Home() {
              <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm font-medium">
+                  <BookCopy className="h-5 w-5 text-muted-foreground" />
+                  <span>Topic</span>
+                </div>
+                <Select value={topic} onValueChange={handleTopicChange}>
+                  <SelectTrigger className="w-[180px]">
+                    <SelectValue placeholder="Select Topic" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {topics.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm font-medium">
                   <Languages className="h-5 w-5 text-muted-foreground" />
                   <span>Language</span>
                 </div>
                 <Select value={language} onValueChange={(value) => setLanguage(value as Language)}>
-                  <SelectTrigger className="w-[120px]">
+                  <SelectTrigger className="w-[180px]">
                     <SelectValue placeholder="Language" />
                   </SelectTrigger>
                   <SelectContent>
@@ -299,7 +238,8 @@ export default function Home() {
                   </SelectContent>
                 </Select>
               </div>
-              <Button onClick={handleDownload} disabled={messages.length === 0} className="w-full">
+              <Separator />
+              <Button onClick={handleDownload} disabled={messages.length <= 1} className="w-full">
                 <Download className="mr-2 h-4 w-4" />
                 Download Learning Pack
               </Button>

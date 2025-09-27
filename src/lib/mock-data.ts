@@ -1,5 +1,11 @@
 import type { QuizQuestion, CurriculumData } from './types';
 
+export const topics = [
+  'Circulatory System',
+  'Ecosystems',
+  'Physics and Gravity',
+];
+
 export const quizQuestions: QuizQuestion[] = [
   {
     id: 'q1',

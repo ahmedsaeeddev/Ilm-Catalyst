@@ -16,9 +16,35 @@ import {
   curateContentBasedOnAssessment,
   type CurateContentBasedOnAssessmentInput,
 } from '@/ai/flows/curate-content-based-on-assessment';
+import { conversationalTutor } from '@/ai/flows/conversational-tutor';
 
 import type { Agent, Language, QuizQuestion, TraceStep } from '@/lib/types';
 import { curriculumData } from '@/lib/mock-data';
+
+export async function runConversationalTutor(
+  message: string,
+  topic: string,
+  language: Language
+) {
+  const trace: TraceStep[] = [];
+  const addTrace = (agent: Agent, input: any, output: any) => {
+    trace.push({ agent, input, output, timestamp: new Date().toISOString() });
+  };
+
+  const tutorInput = {
+    message,
+    topic,
+    language,
+  };
+  const tutorOutput = await conversationalTutor(tutorInput);
+  addTrace('Language Bridge', tutorInput, tutorOutput);
+
+  return {
+    finalOutput: tutorOutput.response,
+    trace,
+  };
+}
+
 
 export async function runFullAgentWorkflow(
   userAnswer: string,
