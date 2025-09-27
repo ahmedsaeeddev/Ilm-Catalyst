@@ -1,0 +1,89 @@
+'use server';
+
+import {
+  generateSimplifiedExplanation,
+  type GenerateSimplifiedExplanationInput,
+} from '@/ai/flows/generate-simplified-explanations';
+import {
+  inferMasteryAndDetectMisconceptions,
+  type InferMasteryAndDetectMisconceptionsInput,
+} from '@/ai/flows/infer-mastery-and-detect-misconceptions';
+import {
+  adjustLearningPath,
+  type AdjustLearningPathInput,
+} from '@/ai/flows/adjust-learning-path-dynamically';
+import {
+  curateContentBasedOnAssessment,
+  type CurateContentBasedOnAssessmentInput,
+} from '@/ai/flows/curate-content-based-on-assessment';
+
+import type { Agent, Language, QuizQuestion, TraceStep } from '@/lib/types';
+import { curriculumData } from '@/lib/mock-data';
+
+export async function runFullAgentWorkflow(
+  userAnswer: string,
+  question: QuizQuestion,
+  language: Language
+) {
+  const trace: TraceStep[] = [];
+  const addTrace = (agent: Agent, input: any, output: any) => {
+    trace.push({ agent, input, output, timestamp: new Date().toISOString() });
+  };
+
+  // 1. Assessment Agent
+  const assessmentInput: InferMasteryAndDetectMisconceptionsInput = {
+    quizId: 'micro-quiz-1',
+    studentId: 'student-123',
+    answers: { [question.id]: userAnswer },
+    curriculumContext: `The question is about '${question.concept}'. The correct answer is '${question.correctAnswer}'.`,
+  };
+  const assessmentOutput = await inferMasteryAndDetectMisconceptions(assessmentInput);
+  addTrace('Assessment', assessmentInput, assessmentOutput);
+
+  // 2. Adaptation Agent
+  const adaptationInput: AdjustLearningPathInput = {
+    accuracy: assessmentOutput.masteryLevel,
+    timeOnTask: 60, // Mocked value
+    hintsRequested: 0, // Mocked value
+    currentDifficulty: 'Medium', // Mocked value
+    currentMasteryLevel: assessmentOutput.masteryLevel > 0.7 ? 'Proficient' : 'Beginner',
+  };
+  const adaptationOutput = await adjustLearningPath(adaptationInput);
+  addTrace('Adaptation', adaptationInput, adaptationOutput);
+
+  // 3. Content Curator Agent
+  const curationInput: CurateContentBasedOnAssessmentInput = {
+    assessmentResults: JSON.stringify(assessmentOutput),
+    adaptationRecommendations: JSON.stringify(adaptationOutput),
+    curriculumData: JSON.stringify(curriculumData),
+  };
+  const curationOutput = await curateContentBasedOnAssessment(curationInput);
+  addTrace('Content Curation', '...', curationOutput); // Input is too large, summarizing
+
+  // 4. Safety & Policy Agent (Simulated)
+  const safetyInput = { content: curationOutput.relevantContent };
+  const isSafe = !/unsafe|off-topic/.test(curationOutput.relevantContent); // Simple mock check
+  const safetyOutput = {
+    status: isSafe ? 'Passed' : 'Failed',
+    reasoning: isSafe ? 'Content is within curriculum scope.' : 'Content is off-topic.',
+  };
+  addTrace('Safety & Policy', safetyInput, safetyOutput);
+
+  if (!isSafe) {
+    throw new Error('Content failed safety check.');
+  }
+
+  // 5. Language Bridge Agent
+  const bridgeInput: GenerateSimplifiedExplanationInput = {
+    concept: curationOutput.relevantContent,
+    gradeLevel: 8, // Mocked value
+    language: language,
+  };
+  const bridgeOutput = await generateSimplifiedExplanation(bridgeInput);
+  addTrace('Language Bridge', bridgeInput, bridgeOutput);
+
+  return {
+    finalOutput: bridgeOutput.simplifiedExplanation,
+    trace,
+  };
+}
