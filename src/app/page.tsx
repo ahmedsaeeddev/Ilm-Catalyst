@@ -13,7 +13,7 @@ import { saveToLocalStorage, loadFromLocalStorage } from "@/lib/utils";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -201,14 +201,14 @@ export default function Home() {
               </CardHeader>
               <Separator />
               <CardContent className="flex-1 p-0 flex flex-col overflow-hidden">
-                <ScrollArea className="flex-grow" viewportRef={viewportRef}>
-                  <div className="p-4 md:p-6 space-y-6">
+                <ScrollArea className="flex-grow p-4 md:p-6" viewportRef={viewportRef}>
+                  <div className="space-y-6">
                     {activeSession?.messages.map((msg) => (
                       <ChatMessage key={msg.id} message={msg} />
                     ))}
                   </div>
                 </ScrollArea>
-                <div className="p-4 bg-card rounded-b-xl border-t">
+                <div className="p-4 bg-card rounded-b-xl border-t mt-auto">
                   <Form {...form}>
                     <form
                       onSubmit={form.handleSubmit(handleFormSubmit)}
@@ -326,5 +326,3 @@ export default function Home() {
     </div>
   );
 }
-
-    
