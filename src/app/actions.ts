@@ -18,13 +18,14 @@ import {
 } from '@/ai/flows/curate-content-based-on-assessment';
 import { conversationalTutor } from '@/ai/flows/conversational-tutor';
 
-import type { Agent, Language, QuizQuestion, TraceStep } from '@/lib/types';
+import type { Agent, ResponseLength, QuizQuestion, TraceStep } from '@/lib/types';
 import { curriculumData } from '@/lib/mock-data';
 
 export async function runConversationalTutor(
   message: string,
   topic: string,
-  language: Language
+  gradeLevel: number,
+  responseLength: ResponseLength
 ) {
   const trace: TraceStep[] = [];
   const addTrace = (agent: Agent, input: any, output: any) => {
@@ -34,7 +35,8 @@ export async function runConversationalTutor(
   const tutorInput = {
     message,
     topic,
-    language,
+    gradeLevel,
+    responseLength
   };
   const tutorOutput = await conversationalTutor(tutorInput);
   addTrace('Language Bridge', tutorInput, tutorOutput);
@@ -49,7 +51,7 @@ export async function runConversationalTutor(
 export async function runFullAgentWorkflow(
   userAnswer: string,
   question: QuizQuestion,
-  language: Language
+  language: any // Keep for compatibility, but not used
 ) {
   const trace: TraceStep[] = [];
   const addTrace = (agent: Agent, input: any, output: any) => {
@@ -103,7 +105,7 @@ export async function runFullAgentWorkflow(
   const bridgeInput: GenerateSimplifiedExplanationInput = {
     concept: curationOutput.relevantContent,
     gradeLevel: 8, // Mocked value
-    language: language,
+    language: 'English', // Defaulting to English as language is auto-detected now
   };
   const bridgeOutput = await generateSimplifiedExplanation(bridgeInput);
   addTrace('Language Bridge', bridgeInput, bridgeOutput);

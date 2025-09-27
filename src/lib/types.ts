@@ -35,6 +35,7 @@ export type TraceStep = {
 };
 
 export type Language = "English" | "Urdu" | "Punjabi" | "Sindhi" | "Pashto";
+export type ResponseLength = "Short" | "Medium" | "Detailed";
 
 export type QuizQuestion = {
   id: string;

@@ -6,14 +6,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { v4 as uuidv4 } from 'uuid';
 
-import type { Message, Language, ChatSession } from "@/lib/types";
+import type { Message, ChatSession, ResponseLength } from "@/lib/types";
 import { runConversationalTutor } from "@/app/actions";
 import { topics } from "@/lib/mock-data";
 import { saveToLocalStorage, loadFromLocalStorage } from "@/lib/utils";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -22,9 +22,11 @@ import { IlmSaathiLogo } from "@/components/icons";
 import { ChatMessage } from "@/components/chat/chat-message";
 import { AgentTraceView } from "@/components/chat/agent-trace-view";
 import { ChatHistorySidebar } from "@/components/chat/chat-history-sidebar";
-import { Languages, Send, BookCopy } from "lucide-react";
+import { Send, BookCopy, SlidersHorizontal, TextQuote, GraduationCap } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-
+import { Slider } from "@/components/ui/slider";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
 
 const ChatFormSchema = z.object({
   message: z.string().min(1, "Message cannot be empty."),
@@ -34,8 +36,9 @@ export default function Home() {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [language, setLanguage] = useState<Language>("English");
-  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const [gradeLevel, setGradeLevel] = useState(8);
+  const [responseLength, setResponseLength] = useState<ResponseLength>('Medium');
+
   const viewportRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
@@ -51,7 +54,7 @@ export default function Home() {
     if (savedSessions.length > 0 && !activeSessionId) {
       setActiveSessionId(savedSessions[savedSessions.length - 1].id);
     }
-  }, []);
+  }, [activeSessionId]);
 
   // Save sessions to local storage whenever they change
   useEffect(() => {
@@ -93,12 +96,11 @@ export default function Home() {
     updateSession(activeSession.id, { messages: [...updatedMessages, loadingMessage] });
 
     try {
-      // The `language` parameter is still passed but the AI will ignore it 
-      // in favor of automatic detection based on the prompt.
       const result = await runConversationalTutor(
         data.message,
         activeSession.topic,
-        language 
+        gradeLevel,
+        responseLength
       );
       
       const newTrace = [...(activeSession.trace || []), ...result.trace];
@@ -198,7 +200,7 @@ export default function Home() {
                   </div>
               </CardHeader>
               <Separator />
-              <CardContent className="flex-1 p-0 flex flex-col overflow-y-auto">
+              <CardContent className="flex-1 p-0 flex flex-col overflow-hidden">
                 <ScrollArea className="flex-grow" viewportRef={viewportRef}>
                   <div className="p-4 md:p-6 space-y-6">
                     {activeSession?.messages.map((msg) => (
@@ -206,7 +208,6 @@ export default function Home() {
                     ))}
                   </div>
                 </ScrollArea>
-              </CardContent>
                 <div className="p-4 bg-card rounded-b-xl border-t">
                   <Form {...form}>
                     <form
@@ -242,46 +243,72 @@ export default function Home() {
                     </form>
                   </Form>
                 </div>
+              </CardContent>
             </Card>
           </main>
           
           <aside className="lg:col-span-1 h-full flex flex-col space-y-6">
             <Card className="shadow-lg rounded-xl">
               <CardHeader>
-                <CardTitle className="font-headline text-xl tracking-tight">Controls</CardTitle>
+                <CardTitle className="font-headline text-xl tracking-tight flex items-center gap-2">
+                  <SlidersHorizontal className="h-5 w-5 text-muted-foreground" />
+                  Controls
+                </CardTitle>
+                <CardDescription>Adjust the AI's behavior to your needs.</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-sm font-medium">
-                    <BookCopy className="h-5 w-5 text-muted-foreground" />
-                    <span>Topic</span>
-                  </div>
-                  <Select value={activeSession?.topic} onValueChange={handleTopicChange} disabled={!activeSession}>
-                    <SelectTrigger className="w-[180px]">
-                      <SelectValue placeholder="Select Topic" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {topics.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+              <CardContent className="space-y-6">
+                <div className="space-y-2">
+                    <Label className="flex items-center gap-2 text-sm font-medium">
+                      <BookCopy className="h-5 w-5 text-muted-foreground" />
+                      <span>Topic</span>
+                    </Label>
+                    <Select value={activeSession?.topic} onValueChange={handleTopicChange} disabled={!activeSession}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select Topic" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {topics.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
                 </div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-sm font-medium">
-                    <Languages className="h-5 w-5 text-muted-foreground" />
-                    <span>Language</span>
-                  </div>
-                  <Select value={language} onValueChange={(value) => setLanguage(value as Language)} disabled={!activeSession}>
-                    <SelectTrigger className="w-[180px]">
-                      <SelectValue placeholder="Language" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="English">English</SelectItem>
-                      <SelectItem value="Urdu">Urdu</SelectItem>
-                      <SelectItem value="Punjabi">Punjabi</SelectItem>
-                      <SelectItem value="Sindhi">Sindhi</SelectItem>
-                      <SelectItem value="Pashto">Pashto</SelectItem>
-                    </SelectContent>
-                  </Select>
+                <div className="space-y-2">
+                    <Label htmlFor="grade-level" className="flex items-center gap-2 text-sm font-medium">
+                        <GraduationCap className="h-5 w-5 text-muted-foreground" />
+                        <span>Grade Level: {gradeLevel}</span>
+                    </Label>
+                    <Slider
+                        id="grade-level"
+                        min={1}
+                        max={12}
+                        step={1}
+                        value={[gradeLevel]}
+                        onValueChange={(value) => setGradeLevel(value[0])}
+                        disabled={!activeSession}
+                    />
+                </div>
+                <div className="space-y-3">
+                    <Label className="flex items-center gap-2 text-sm font-medium">
+                        <TextQuote className="h-5 w-5 text-muted-foreground" />
+                        <span>Response Length</span>
+                    </Label>
+                    <RadioGroup 
+                        value={responseLength}
+                        onValueChange={(value) => setResponseLength(value as ResponseLength)}
+                        className="flex items-center space-x-4"
+                        disabled={!activeSession}>
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="Short" id="short" />
+                            <Label htmlFor="short" className="font-normal">Short</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="Medium" id="medium" />
+                            <Label htmlFor="medium" className="font-normal">Medium</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="Detailed" id="detailed" />
+                            <Label htmlFor="detailed" className="font-normal">Detailed</Label>
+                        </div>
+                    </RadioGroup>
                 </div>
               </CardContent>
             </Card>
@@ -299,3 +326,5 @@ export default function Home() {
     </div>
   );
 }
+
+    

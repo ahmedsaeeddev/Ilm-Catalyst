@@ -13,7 +13,8 @@ import { z } from 'genkit';
 const ConversationalTutorInputSchema = z.object({
   message: z.string().describe('The student’s message or question.'),
   topic: z.string().describe('The current educational topic being discussed.'),
-  language: z.enum(['Urdu', 'English', 'Punjabi', 'Sindhi', 'Pashto']).describe('The language for the response.'),
+  gradeLevel: z.number().describe('The target grade level for the explanation.'),
+  responseLength: z.enum(['Short', 'Medium', 'Detailed']).describe('The desired length of the response.'),
 });
 export type ConversationalTutorInput = z.infer<
   typeof ConversationalTutorInputSchema
@@ -46,9 +47,14 @@ Always be encouraging and supportive. Keep your responses focused on the educati
 First, detect the language of the user's message. It will be one of: English, Urdu, Punjabi, Sindhi, or Pashto.
 Then, respond in the SAME language as the user's message.
 
+Adapt your explanation to be appropriate for the student's grade level.
+Adjust the length of your response based on the user's preference.
+
 Do not go off-topic. If the user asks something unrelated to the topic, gently guide them back to the subject.
 
 Current Topic: {{{topic}}}
+Grade Level: {{{gradeLevel}}}
+Response Length: {{{responseLength}}}
 Student's Message: {{{message}}}
 `,
 });
