@@ -27,7 +27,7 @@ import { IlmSaathiLogo } from '@/components/icons';
 import { ChatMessage } from '@/components/chat/chat-message';
 import { AgentTraceView } from '@/components/chat/agent-trace-view';
 import { ChatHistorySidebar } from '@/components/chat/chat-history-sidebar';
-import { Send, SlidersHorizontal, TextQuote, GraduationCap, Binary, FileUp, Paperclip, LogOut } from 'lucide-react';
+import { Send, SlidersHorizontal, TextQuote, GraduationCap, Binary, FileUp, Paperclip } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Slider } from '@/components/ui/slider';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -49,7 +49,7 @@ export default function Home() {
   const viewportRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
-  const { user, loading, logout } = useAuth();
+  const { user, loading } = useAuth();
   const router = useRouter();
 
   const form = useForm<z.infer<typeof ChatFormSchema>>({
@@ -272,9 +272,6 @@ export default function Home() {
                     </span>
                   </div>
                 )}
-                <Button variant="ghost" size="icon" onClick={logout}>
-                    <LogOut className="h-5 w-5"/>
-                </Button>
               </div>
             </CardHeader>
             <Separator />
@@ -456,3 +453,5 @@ export default function Home() {
     </div>
   );
 }
+
+    

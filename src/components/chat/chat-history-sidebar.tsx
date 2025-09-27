@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -5,7 +6,7 @@ import { cn } from '@/lib/utils';
 import type { ChatSession } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Plus, MessageSquare, Trash2, PanelLeft } from 'lucide-react';
+import { Plus, MessageSquare, Trash2, PanelLeft, Settings, LogOut, User as UserIcon } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,7 +17,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
+} from "@/components/ui/alert-dialog";
+import { useAuth } from '@/context/auth-context';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { UserSettingsDialog } from './user-settings-dialog';
 
 
 interface ChatHistorySidebarProps {
@@ -35,82 +40,116 @@ export function ChatHistorySidebar({
   onDeleteSession,
 }: ChatHistorySidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const { user, logout } = useAuth();
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   return (
-    <div
-      className={cn(
-        "bg-muted/50 transition-all duration-300 ease-in-out flex flex-col",
-        isCollapsed ? "w-14" : "w-64"
-      )}
-    >
-      <div className="flex items-center p-2 h-16 border-b">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => setIsCollapsed(!isCollapsed)}
-          className="h-9 w-9"
-        >
-          <PanelLeft className="h-5 w-5" />
-        </Button>
-      </div>
+    <>
+      <UserSettingsDialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen} />
+      <div
+        className={cn(
+          "bg-muted/50 transition-all duration-300 ease-in-out flex flex-col",
+          isCollapsed ? "w-14" : "w-64"
+        )}
+      >
+        <div className="flex items-center p-2 h-16 border-b">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setIsCollapsed(!isCollapsed)}
+            className="h-9 w-9"
+          >
+            <PanelLeft className="h-5 w-5" />
+          </Button>
+        </div>
 
-      <div className="flex-grow">
-        <ScrollArea className="h-full">
-            <div className="p-2 space-y-2">
-                {sessions.slice().reverse().map((session) => (
-                    <Button
-                    key={session.id}
-                    variant={session.id === activeSessionId ? 'secondary' : 'ghost'}
-                    className="w-full justify-start items-center group"
-                    onClick={() => onSessionSelect(session.id)}
-                    >
-                    <MessageSquare className="h-4 w-4 mr-2 flex-shrink-0" />
-                    {!isCollapsed && (
-                        <span className="truncate flex-grow text-left">
-                        {session.messages[0]?.content.toString().substring(0, 25) || "New Chat"}
-                        </span>
-                    )}
-                    
-                    {!isCollapsed && (
-                        <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-6 w-6 opacity-0 group-hover:opacity-100 flex-shrink-0"
-                                    onClick={(e) => e.stopPropagation()}
-                                >
-                                    <Trash2 className="h-4 w-4" />
-                                </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                                <AlertDialogHeader>
-                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                    This action cannot be undone. This will permanently delete this chat session.
-                                </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => onDeleteSession(session.id)}>
-                                    Delete
-                                </AlertDialogAction>
-                                </AlertDialogFooter>
-                            </AlertDialogContent>
-                        </AlertDialog>
+        <div className="flex-grow">
+          <ScrollArea className="h-full">
+              <div className="p-2 space-y-2">
+                  {sessions.slice().reverse().map((session) => (
+                      <Button
+                      key={session.id}
+                      variant={session.id === activeSessionId ? 'secondary' : 'ghost'}
+                      className="w-full justify-start items-center group"
+                      onClick={() => onSessionSelect(session.id)}
+                      >
+                      <MessageSquare className="h-4 w-4 mr-2 flex-shrink-0" />
+                      {!isCollapsed && (
+                          <span className="truncate flex-grow text-left">
+                          {session.messages[0]?.content.toString().substring(0, 25) || "New Chat"}
+                          </span>
+                      )}
+                      
+                      {!isCollapsed && (
+                          <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                  <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-6 w-6 opacity-0 group-hover:opacity-100 flex-shrink-0"
+                                      onClick={(e) => e.stopPropagation()}
+                                  >
+                                      <Trash2 className="h-4 w-4" />
+                                  </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                  <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                      This action cannot be undone. This will permanently delete this chat session.
+                                  </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                  <AlertDialogAction onClick={() => onDeleteSession(session.id)}>
+                                      Delete
+                                  </AlertDialogAction>
+                                  </AlertDialogFooter>
+                              </AlertDialogContent>
+                          </AlertDialog>
 
-                    )}
-                    </Button>
-                ))}
-            </div>
-        </ScrollArea>
+                      )}
+                      </Button>
+                  ))}
+              </div>
+          </ScrollArea>
+        </div>
+        <div className="p-2 border-t">
+          <Button onClick={onNewSession} className="w-full justify-start">
+            <Plus className="h-4 w-4 mr-2" />
+            {!isCollapsed && <span className="truncate">New Chat</span>}
+          </Button>
+
+          {user && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                 <Button variant="ghost" className="w-full justify-start items-center gap-2 mt-2">
+                    <Avatar className="h-7 w-7">
+                        <AvatarImage src={user.photoURL || undefined} alt={user.displayName || user.email || 'User'} />
+                        <AvatarFallback>
+                            <UserIcon className="h-4 w-4" />
+                        </AvatarFallback>
+                    </Avatar>
+                    {!isCollapsed && <span className="truncate">{user.displayName || user.email}</span>}
+                 </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56 mb-2" side={isCollapsed ? "right" : "top"} align="start">
+                <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => setIsSettingsOpen(true)}>
+                  <Settings className="mr-2 h-4 w-4" />
+                  <span>Settings</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={logout}>
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span>Log out</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+
+        </div>
       </div>
-      <div className="p-2 border-t">
-        <Button onClick={onNewSession} className="w-full justify-start">
-          <Plus className="h-4 w-4 mr-2" />
-          {!isCollapsed && <span className="truncate">New Chat</span>}
-        </Button>
-      </div>
-    </div>
+    </>
   );
 }

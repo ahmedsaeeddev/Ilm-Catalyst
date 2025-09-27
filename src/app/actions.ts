@@ -1,3 +1,4 @@
+
 'use server';
 
 import {
@@ -18,8 +19,10 @@ import {
 } from '@/ai/flows/curate-content-based-on-assessment';
 import { conversationalTutor } from '@/ai/flows/conversational-tutor';
 import { askAboutDocument } from '@/ai/flows/ask-about-document';
-import { db } from '@/lib/firebase';
+import { db, auth, storage } from '@/lib/firebase';
 import { collection, doc, setDoc, getDocs, deleteDoc, query, orderBy } from 'firebase/firestore';
+import { updateProfile } from 'firebase/auth';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 
 import type { Agent, ResponseLength, QuizQuestion, TraceStep, ChatSession } from '@/lib/types';
@@ -167,4 +170,23 @@ export async function deleteSessionFromFirestore(userId: string, sessionId: stri
   } catch (error) {
     console.error("Error deleting session from Firestore: ", error);
   }
+}
+
+export async function updateUserProfile(profileData: { displayName?: string, photoURL?: string }) {
+  const user = auth.currentUser;
+  if (user) {
+    await updateProfile(user, profileData);
+    // This is a client-side reload. A better UX would be to update the context state.
+    // For simplicity, we'll rely on the AuthProvider's listener to pick up the change.
+    return { success: true };
+  }
+  throw new Error("User not authenticated");
+}
+
+
+export async function uploadProfileImage(userId: string, file: File): Promise<string> {
+  const storageRef = ref(storage, `profile-images/${userId}/${file.name}`);
+  await uploadBytes(storageRef, file);
+  const downloadURL = await getDownloadURL(storageRef);
+  return downloadURL;
 }
