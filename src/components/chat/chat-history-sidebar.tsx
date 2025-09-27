@@ -22,6 +22,7 @@ import { useAuth } from '@/context/auth-context';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { UserSettingsDialog } from './user-settings-dialog';
+import { ThemeToggle } from './theme-toggle';
 
 
 interface ChatHistorySidebarProps {
@@ -52,7 +53,8 @@ export function ChatHistorySidebar({
           isCollapsed ? "w-14" : "w-64"
         )}
       >
-        <div className="flex items-center p-2 h-16 border-b">
+        <div className="flex items-center justify-between p-2 h-16 border-b">
+          {!isCollapsed && <ThemeToggle />}
           <Button
             variant="ghost"
             size="icon"
@@ -76,7 +78,7 @@ export function ChatHistorySidebar({
                       <MessageSquare className="h-4 w-4 mr-2 flex-shrink-0" />
                       {!isCollapsed && (
                           <span className="truncate flex-grow text-left">
-                          {session.messages[0]?.content.toString().substring(0, 25) || "New Chat"}
+                          {session.messages[1]?.content.toString().substring(0, 25) || session.messages[0]?.content.toString().substring(0, 25) || "New Chat"}
                           </span>
                       )}
                       

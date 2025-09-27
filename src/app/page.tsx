@@ -136,7 +136,8 @@ export default function Home() {
         content: result.finalOutput,
       };
 
-      const finalMessages = [...activeSession.messages.filter(m => m.id !== loadingMessage.id), userMessage, agentResponseMessage];
+      const finalMessages = activeSession.messages.filter(m => !m.isLoading);
+      finalMessages.push(userMessage, agentResponseMessage);
 
       updateSession(activeSession.id, {
         messages: finalMessages,
@@ -149,7 +150,8 @@ export default function Home() {
         agent: 'System',
         content: 'An error occurred. Please try again.',
       };
-      const finalMessages = [...activeSession.messages.filter(m => m.id !== loadingMessage.id), userMessage, errorMessage];
+      const finalMessages = activeSession.messages.filter(m => !m.isLoading);
+      finalMessages.push(userMessage, errorMessage);
       updateSession(activeSession.id, { messages: finalMessages });
       toast({
         title: 'Error',
@@ -195,6 +197,7 @@ export default function Home() {
         if (s.id === sessionId) {
           const newSession = { ...s, ...updates };
           if (user) {
+            // Firestore save is debounced or handled carefully in a real app
             saveSessionToFirestore(user.uid, newSession);
           }
           return newSession;
@@ -202,8 +205,14 @@ export default function Home() {
         return s;
       })
     );
+     // Trigger a re-render to scroll down
+    setTimeout(() => {
+      if (viewportRef.current) {
+        viewportRef.current.scrollTop = viewportRef.current.scrollHeight;
+      }
+    }, 0);
   };
-
+  
   const createNewSession = () => {
     if (!user) return;
     const newSession: ChatSession = {
@@ -225,7 +234,6 @@ export default function Home() {
 
   const deleteSession = async (sessionId: string) => {
     if (!user) return;
-    await deleteSessionFromFirestore(user.uid, sessionId);
     setSessions((prev) => prev.filter((s) => s.id !== sessionId));
     if (activeSessionId === sessionId) {
       const remainingSessions = sessions.filter((s) => s.id !== sessionId);
@@ -234,10 +242,11 @@ export default function Home() {
           ? remainingSessions[remainingSessions.length - 1].id
           : null
       );
-    }
-    if (sessions.length === 1) {
+       if (remainingSessions.length === 0) {
         createNewSession();
+      }
     }
+    await deleteSessionFromFirestore(user.uid, sessionId);
   };
 
   if (loading || !user) {
@@ -337,7 +346,7 @@ export default function Home() {
               <Button
                 size="icon"
                 variant="secondary"
-                className="rounded-full shadow-lg h-14 w-14"
+                className="rounded-full shadow-lg h-12 w-12"
               >
                 <SlidersHorizontal />
               </Button>
@@ -431,7 +440,7 @@ export default function Home() {
               <Button
                 size="icon"
                 variant="secondary"
-                className="rounded-full shadow-lg h-14 w-14"
+                className="rounded-full shadow-lg h-12 w-12"
               >
                 <Binary />
               </Button>
