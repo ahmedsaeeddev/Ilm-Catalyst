@@ -46,7 +46,7 @@ export async function runFullAgentWorkflow(
     timeOnTask: 60, // Mocked value
     hintsRequested: 0, // Mocked value
     currentDifficulty: 'Medium', // Mocked value
-    currentMasteryLevel: assessmentOutput.masteryLevel > 0.7 ? 'Proficient' : 'Beginner',
+    masteryLevel: assessmentOutput.masteryLevel > 0.7 ? 'Proficient' : 'Beginner',
   };
   const adaptationOutput = await adjustLearningPath(adaptationInput);
   addTrace('Adaptation', adaptationInput, adaptationOutput);

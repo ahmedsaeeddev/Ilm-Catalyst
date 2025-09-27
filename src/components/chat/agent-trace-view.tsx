@@ -13,8 +13,8 @@ import { Badge } from "@/components/ui/badge";
 export function AgentTraceView({ trace }: { trace: TraceStep[] }) {
   if (trace.length === 0) {
     return (
-      <div className="flex items-center justify-center h-full text-muted-foreground p-4">
-        <p>Agent trace will appear here once the lesson starts.</p>
+      <div className="flex items-center justify-center h-full text-muted-foreground p-4 text-center">
+        <p>Agent activity and reasoning will appear here once the lesson starts.</p>
       </div>
     );
   }
@@ -26,26 +26,26 @@ export function AgentTraceView({ trace }: { trace: TraceStep[] }) {
           <AccordionItem value={`item-${index}`} key={index}>
             <AccordionTrigger>
               <div className="flex items-center gap-2">
-                <Badge variant="secondary">{index + 1}</Badge>
+                <Badge variant="secondary" className="h-6 w-6 flex items-center justify-center rounded-full">{index + 1}</Badge>
                 <span className="font-semibold">{step.agent}</span>
               </div>
             </AccordionTrigger>
             <AccordionContent>
-              <div className="space-y-4 text-xs">
+              <div className="space-y-4 text-xs font-mono">
                 <div>
-                  <h4 className="font-semibold mb-1">Input:</h4>
-                  <pre className="p-2 bg-muted rounded-md overflow-x-auto">
+                  <h4 className="font-semibold mb-1 text-muted-foreground">Input:</h4>
+                  <pre className="p-3 bg-muted rounded-md overflow-x-auto text-foreground">
                     <code>{JSON.stringify(step.input, null, 2)}</code>
                   </pre>
                 </div>
                 <div>
-                  <h4 className="font-semibold mb-1">Output:</h4>
-                  <pre className="p-2 bg-muted rounded-md overflow-x-auto">
+                  <h4 className="font-semibold mb-1 text-muted-foreground">Output:</h4>
+                  <pre className="p-3 bg-muted rounded-md overflow-x-auto text-foreground">
                     <code>{JSON.stringify(step.output, null, 2)}</code>
                   </pre>
                 </div>
                 <p className="text-muted-foreground text-[10px] text-right">
-                  Timestamp: {new Date(step.timestamp).toLocaleTimeString()}
+                  {new Date(step.timestamp).toLocaleTimeString()}
                 </p>
               </div>
             </AccordionContent>

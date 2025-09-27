@@ -16,7 +16,8 @@ const AdjustLearningPathInputSchema = z.object({
   accuracy: z
     .number()
     .describe(
-      'The accuracy of the student on the previous assessment (0 to 1).' ),
+      'The accuracy of the student on the previous assessment (0 to 1).'
+    ),
   timeOnTask: z
     .number()
     .describe('The time spent by the student on the previous task in seconds.'),
@@ -26,11 +27,13 @@ const AdjustLearningPathInputSchema = z.object({
   currentDifficulty: z
     .string()
     .describe('The current difficulty level of the learning material.'),
-  currentMasteryLevel: z
+  masteryLevel: z
     .string()
     .describe('The current mastery level of the student.'),
 });
-export type AdjustLearningPathInput = z.infer<typeof AdjustLearningPathInputSchema>;
+export type AdjustLearningPathInput = z.infer<
+  typeof AdjustLearningPathInputSchema
+>;
 
 const AdjustLearningPathOutputSchema = z.object({
   suggestedDifficulty: z
@@ -38,12 +41,19 @@ const AdjustLearningPathOutputSchema = z.object({
     .describe('The suggested difficulty level for the next learning material.'),
   suggestedMasteryLevel: z
     .string()
-    .describe('The suggested mastery level for the next learning material.'),
-  reasoning: z.string().describe('The reasoning behind the suggested adjustments.'),
-});
-export type AdjustLearningPathOutput = z.infer<typeof AdjustLearningPathOutputSchema>;
 
-export async function adjustLearningPath(input: AdjustLearningPathInput): Promise<AdjustLearningPathOutput> {
+    .describe('The suggested mastery level for the next learning material.'),
+  reasoning: z
+    .string()
+    .describe('The reasoning behind the suggested adjustments.'),
+});
+export type AdjustLearningPathOutput = z.infer<
+  typeof AdjustLearningPathOutputSchema
+>;
+
+export async function adjustLearningPath(
+  input: AdjustLearningPathInput
+): Promise<AdjustLearningPathOutput> {
   return adjustLearningPathFlow(input);
 }
 
@@ -58,7 +68,7 @@ const prompt = ai.definePrompt({
   - Time on task: {{{timeOnTask}}}
   - Hints requested: {{{hintsRequested}}}
   - Current difficulty: {{{currentDifficulty}}}
-  - Current mastery level: {{{currentMasteryLevel}}}
+  - Current mastery level: {{{masteryLevel}}}
 
   Reason your suggestion step by step, and respond with JSON. Ensure the suggested difficulty and mastery level are appropriate given the student's prior performance and current skill level.
 

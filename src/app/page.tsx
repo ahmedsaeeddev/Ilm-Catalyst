@@ -10,7 +10,7 @@ import type { Agent, Message, TraceStep, Language, QuizQuestion } from "@/lib/ty
 import { quizQuestions } from "@/lib/mock-data";
 import { runFullAgentWorkflow } from "@/app/actions";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,6 +21,8 @@ import { IlmSaathiLogo } from "@/components/icons";
 import { ChatMessage } from "@/components/chat/chat-message";
 import { AgentTraceView } from "@/components/chat/agent-trace-view";
 import { Download, Languages, Send } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+
 
 const ChatFormSchema = z.object({
   message: z.string().min(1, "Message cannot be empty."),
@@ -34,6 +36,7 @@ export default function Home() {
   const [language, setLanguage] = useState<Language>("English");
   const [lessonStarted, setLessonStarted] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const [progress, setProgress] = useState(0);
 
   const form = useForm<z.infer<typeof ChatFormSchema>>({
     resolver: zodResolver(ChatFormSchema),
@@ -45,6 +48,13 @@ export default function Home() {
       scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
     }
   }, [messages]);
+
+  useEffect(() => {
+    if (lessonStarted && currentQuestionIndex !== null) {
+      const newProgress = ((currentQuestionIndex) / quizQuestions.length) * 100;
+      setProgress(newProgress);
+    }
+  }, [currentQuestionIndex, lessonStarted]);
   
   const startLesson = () => {
     setLessonStarted(true);
@@ -109,7 +119,24 @@ export default function Home() {
         content: result.finalOutput,
       };
 
-      const nextQuestionIndex = (currentQuestionIndex + 1) % quizQuestions.length;
+      const nextQuestionIndex = (currentQuestionIndex + 1);
+      
+      if (nextQuestionIndex >= quizQuestions.length) {
+        setMessages(prev => [
+          ...prev.filter(m => !m.isLoading),
+          agentResponseMessage,
+          {
+            id: uuidv4(),
+            agent: "System",
+            content: "Congratulations! You have completed all the questions.",
+          }
+        ]);
+        setProgress(100);
+        setCurrentQuestionIndex(null);
+        setIsLoading(false);
+        return;
+      }
+
       setCurrentQuestionIndex(nextQuestionIndex);
       const nextQuestion = quizQuestions[nextQuestionIndex];
 
@@ -172,11 +199,11 @@ export default function Home() {
     <div className="min-h-screen bg-background text-foreground flex flex-col p-4 md:p-6 lg:p-8">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 flex-grow">
         <main className="lg:col-span-2 h-full flex flex-col">
-          <Card className="flex-grow flex flex-col shadow-lg">
+          <Card className="flex-grow flex flex-col shadow-lg rounded-xl">
             <CardHeader className="flex flex-row items-center justify-between">
                 <div className="flex items-center gap-3">
                   <IlmSaathiLogo className="h-8 w-8 text-primary" />
-                  <CardTitle className="font-headline text-2xl">IlmSaathi</CardTitle>
+                  <CardTitle className="font-headline text-2xl tracking-tight">IlmSaathi</CardTitle>
                 </div>
             </CardHeader>
             <Separator />
@@ -188,45 +215,60 @@ export default function Home() {
                   ))}
                 </div>
               </ScrollArea>
+              {lessonStarted && (
+                <>
+                  <Separator />
+                  <CardFooter className="p-4 flex-col items-start gap-2">
+                     <Progress value={progress} className="w-full h-2" />
+                     <p className="text-xs text-muted-foreground self-center">
+                       {`Lesson Progress: ${currentQuestionIndex !== null ? currentQuestionIndex : 0} / ${quizQuestions.length}`}
+                     </p>
+                  </CardFooter>
+                </>
+              )}
               <Separator />
-              <div className="p-4 bg-card">
+              <div className="p-4 bg-card rounded-b-xl">
                 {lessonStarted ? (
-                  <Form {...form}>
-                    <form
-                      onSubmit={form.handleSubmit(handleFormSubmit)}
-                      className="flex items-start gap-4"
-                    >
-                      <FormField
-                        control={form.control}
-                        name="message"
-                        render={({ field }) => (
-                          <FormItem className="flex-grow">
-                            <FormControl>
-                              <Textarea
-                                placeholder="Type your answer here..."
-                                className="resize-none"
-                                {...field}
-                                disabled={isLoading}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter' && !e.shiftKey) {
-                                    e.preventDefault();
-                                    form.handleSubmit(handleFormSubmit)();
-                                  }
-                                }}
-                              />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-                      <Button type="submit" size="icon" disabled={isLoading}>
-                        <Send className="h-5 w-5" />
-                        <span className="sr-only">Send</span>
-                      </Button>
-                    </form>
-                  </Form>
+                  currentQuestionIndex !== null ? (
+                    <Form {...form}>
+                      <form
+                        onSubmit={form.handleSubmit(handleFormSubmit)}
+                        className="flex items-start gap-4"
+                      >
+                        <FormField
+                          control={form.control}
+                          name="message"
+                          render={({ field }) => (
+                            <FormItem className="flex-grow">
+                              <FormControl>
+                                <Textarea
+                                  placeholder="Type your answer here..."
+                                  className="resize-none"
+                                  {...field}
+                                  disabled={isLoading}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !e.shiftKey) {
+                                      e.preventDefault();
+                                      form.handleSubmit(handleFormSubmit)();
+                                    }
+                                  }}
+                                />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                        <Button type="submit" size="icon" disabled={isLoading} className="rounded-full flex-shrink-0">
+                          <Send className="h-5 w-5" />
+                          <span className="sr-only">Send</span>
+                        </Button>
+                      </form>
+                    </Form>
+                  ) : (
+                     <div className="text-center text-muted-foreground">You have completed the lesson!</div>
+                  )
                 ) : (
                   <div className="flex justify-center">
-                    <Button onClick={startLesson} size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90">
+                    <Button onClick={startLesson} size="lg" className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-full px-8 py-6 text-lg font-bold shadow-lg transition-transform transform hover:scale-105">
                       Start Your Lesson
                     </Button>
                   </div>
@@ -237,9 +279,9 @@ export default function Home() {
         </main>
         
         <aside className="lg:col-span-1 h-full flex flex-col space-y-6">
-           <Card className="shadow-lg">
+           <Card className="shadow-lg rounded-xl">
              <CardHeader>
-               <CardTitle className="font-headline text-xl">Controls</CardTitle>
+               <CardTitle className="font-headline text-xl tracking-tight">Controls</CardTitle>
              </CardHeader>
              <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
@@ -263,9 +305,9 @@ export default function Home() {
               </Button>
              </CardContent>
            </Card>
-           <Card className="flex-grow flex flex-col shadow-lg">
+           <Card className="flex-grow flex flex-col shadow-lg rounded-xl">
              <CardHeader>
-               <CardTitle className="font-headline text-xl">Agent Trace</CardTitle>
+               <CardTitle className="font-headline text-xl tracking-tight">Agent Trace</CardTitle>
              </CardHeader>
              <CardContent className="flex-grow p-0">
                <AgentTraceView trace={trace} />
