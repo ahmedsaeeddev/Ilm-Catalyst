@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { v4 as uuidv4 } from 'uuid';
 
-import type { Message, TraceStep, Language, ChatSession } from "@/lib/types";
+import type { Message, Language, ChatSession } from "@/lib/types";
 import { runConversationalTutor } from "@/app/actions";
 import { topics } from "@/lib/mock-data";
 import { saveToLocalStorage, loadFromLocalStorage } from "@/lib/utils";
@@ -92,10 +92,12 @@ export default function Home() {
     updateSession(activeSession.id, { messages: [...updatedMessages, loadingMessage] });
 
     try {
+      // The `language` parameter is still passed but the AI will ignore it 
+      // in favor of automatic detection based on the prompt.
       const result = await runConversationalTutor(
         data.message,
         activeSession.topic,
-        language
+        language 
       );
       
       const newTrace = [...(activeSession.trace || []), ...result.trace];

@@ -43,11 +43,13 @@ const prompt = ai.definePrompt({
 Your goal is to help students learn by answering their questions and explaining concepts clearly.
 Always be encouraging and supportive. Keep your responses focused on the educational topic at hand.
 
+First, detect the language of the user's message. It will be one of: English, Urdu, Punjabi, Sindhi, or Pashto.
+Then, respond in the SAME language as the user's message.
+
 Do not go off-topic. If the user asks something unrelated to the topic, gently guide them back to the subject.
 
 Current Topic: {{{topic}}}
 Student's Message: {{{message}}}
-Language for response: {{{language}}}
 `,
 });
 
