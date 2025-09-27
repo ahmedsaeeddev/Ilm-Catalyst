@@ -18,9 +18,11 @@ import {
 } from '@/ai/flows/curate-content-based-on-assessment';
 import { conversationalTutor } from '@/ai/flows/conversational-tutor';
 import { askAboutDocument } from '@/ai/flows/ask-about-document';
+import { db } from '@/lib/firebase';
+import { collection, doc, setDoc, getDocs, deleteDoc, query, orderBy } from 'firebase/firestore';
 
 
-import type { Agent, ResponseLength, QuizQuestion, TraceStep } from '@/lib/types';
+import type { Agent, ResponseLength, QuizQuestion, TraceStep, ChatSession } from '@/lib/types';
 import { curriculumData } from '@/lib/mock-data';
 
 export async function runConversationalTutor(
@@ -133,4 +135,36 @@ export async function runFullAgentWorkflow(
     finalOutput: bridgeOutput.simplifiedExplanation,
     trace,
   };
+}
+
+
+export async function saveSessionToFirestore(userId: string, session: ChatSession) {
+  try {
+    const sessionRef = doc(db, 'users', userId, 'sessions', session.id);
+    await setDoc(sessionRef, session);
+  } catch (error) {
+    console.error("Error saving session to Firestore: ", error);
+  }
+}
+
+export async function loadSessionsFromFirestore(userId: string): Promise<ChatSession[]> {
+  try {
+    const sessionsRef = collection(db, 'users', userId, 'sessions');
+    const q = query(sessionsRef, orderBy('startTime', 'asc'));
+    const querySnapshot = await getDocs(q);
+    const sessions = querySnapshot.docs.map(doc => doc.data() as ChatSession);
+    return sessions;
+  } catch (error) {
+    console.error("Error loading sessions from Firestore: ", error);
+    return [];
+  }
+}
+
+export async function deleteSessionFromFirestore(userId: string, sessionId: string) {
+  try {
+    const sessionRef = doc(db, 'users', userId, 'sessions', sessionId);
+    await deleteDoc(sessionRef);
+  } catch (error) {
+    console.error("Error deleting session from Firestore: ", error);
+  }
 }

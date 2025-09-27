@@ -1,35 +1,42 @@
 
-"use client";
+'use client';
 
-import { useState, useRef, useEffect } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { useState, useRef, useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { v4 as uuidv4 } from 'uuid';
+import { useRouter } from 'next/navigation';
 
-import type { Message, ChatSession, ResponseLength } from "@/lib/types";
-import { runConversationalTutor, runAskAboutDocument } from "@/app/actions";
-import { saveToLocalStorage, loadFromLocalStorage } from "@/lib/utils";
+import type { Message, ChatSession, ResponseLength } from '@/lib/types';
+import {
+  runConversationalTutor,
+  runAskAboutDocument,
+  saveSessionToFirestore,
+  loadSessionsFromFirestore,
+  deleteSessionFromFirestore
+} from '@/app/actions';
 
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
-import { Textarea } from "@/components/ui/textarea";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
-import { IlmSaathiLogo } from "@/components/icons";
-import { ChatMessage } from "@/components/chat/chat-message";
-import { AgentTraceView } from "@/components/chat/agent-trace-view";
-import { ChatHistorySidebar } from "@/components/chat/chat-history-sidebar";
-import { Send, SlidersHorizontal, TextQuote, GraduationCap, Binary, FileUp, Paperclip } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
-import { Slider } from "@/components/ui/slider";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Form, FormControl, FormField, FormItem } from '@/components/ui/form';
+import { Textarea } from '@/components/ui/textarea';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
+import { IlmSaathiLogo } from '@/components/icons';
+import { ChatMessage } from '@/components/chat/chat-message';
+import { AgentTraceView } from '@/components/chat/agent-trace-view';
+import { ChatHistorySidebar } from '@/components/chat/chat-history-sidebar';
+import { Send, SlidersHorizontal, TextQuote, GraduationCap, Binary, FileUp, Paperclip, LogOut } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { Slider } from '@/components/ui/slider';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { useAuth } from '@/context/auth-context';
 
 const ChatFormSchema = z.object({
-  message: z.string().min(1, "Message cannot be empty."),
+  message: z.string().min(1, 'Message cannot be empty.'),
 });
 
 export default function Home() {
@@ -42,61 +49,77 @@ export default function Home() {
   const viewportRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const { user, loading, logout } = useAuth();
+  const router = useRouter();
 
   const form = useForm<z.infer<typeof ChatFormSchema>>({
     resolver: zodResolver(ChatFormSchema),
-    defaultValues: { message: "" },
+    defaultValues: { message: '' },
   });
 
   useEffect(() => {
-    const savedSessions = loadFromLocalStorage<ChatSession[]>("chatSessions", []);
-    setSessions(savedSessions);
-    if (savedSessions.length > 0 && !activeSessionId) {
-      setActiveSessionId(savedSessions[savedSessions.length - 1].id);
+    if (!loading && !user) {
+      router.push('/auth');
     }
-  }, [activeSessionId]);
+  }, [user, loading, router]);
 
   useEffect(() => {
-    if (sessions.length > 0) {
-      saveToLocalStorage("chatSessions", sessions);
+    if (user) {
+      const fetchSessions = async () => {
+        const userSessions = await loadSessionsFromFirestore(user.uid);
+        setSessions(userSessions);
+        if (userSessions.length > 0 && !activeSessionId) {
+          setActiveSessionId(userSessions[userSessions.length - 1].id);
+        } else if (userSessions.length === 0) {
+          createNewSession();
+        }
+      };
+      fetchSessions();
     }
-  }, [sessions]);
-  
+  }, [user]);
+
   useEffect(() => {
     if (viewportRef.current) {
       viewportRef.current.scrollTop = viewportRef.current.scrollHeight;
     }
   }, [sessions, activeSessionId]);
 
-  const activeSession = sessions.find(s => s.id === activeSessionId);
+  const activeSession = sessions.find((s) => s.id === activeSessionId);
 
   const handleFormSubmit = async (data: z.infer<typeof ChatFormSchema>) => {
-    if (!activeSession) return;
+    if (!activeSession || !user) return;
 
     const userMessage: Message = {
       id: uuidv4(),
-      agent: "User",
+      agent: 'User',
       content: data.message,
     };
 
-    const updatedMessages = [...activeSession.messages, userMessage];
-    updateSession(activeSession.id, { messages: updatedMessages });
+    updateSession(activeSession.id, {
+      messages: [...activeSession.messages, userMessage],
+    });
 
     form.reset();
     setIsLoading(true);
 
     const loadingMessage: Message = {
       id: uuidv4(),
-      agent: "System",
-      content: "IlmSaathi is thinking...",
+      agent: 'System',
+      content: 'IlmSaathi is thinking...',
       isLoading: true,
     };
-    updateSession(activeSession.id, { messages: [...updatedMessages, loadingMessage] });
-
+    
+    updateSession(activeSession.id, {
+        messages: [...activeSession.messages, userMessage, loadingMessage],
+    });
+    
     try {
       let result;
       if (activeSession.document) {
-        result = await runAskAboutDocument(activeSession.document.dataUri, data.message);
+        result = await runAskAboutDocument(
+          activeSession.document.dataUri,
+          data.message
+        );
       } else {
         result = await runConversationalTutor(
           data.message,
@@ -104,56 +127,61 @@ export default function Home() {
           responseLength
         );
       }
-      
+
       const newTrace = [...(activeSession.trace || []), ...result.trace];
-      
+
       const agentResponseMessage: Message = {
         id: uuidv4(),
-        agent: activeSession.document ? "Document Q&A" : "Language Bridge",
+        agent: activeSession.document ? 'Document Q&A' : 'Language Bridge',
         content: result.finalOutput,
       };
 
-      const finalMessages = [...updatedMessages.filter(m => !m.isLoading), agentResponseMessage];
-      updateSession(activeSession.id, { messages: finalMessages, trace: newTrace });
+      const finalMessages = [...activeSession.messages.filter(m => m.id !== loadingMessage.id), userMessage, agentResponseMessage];
 
+      updateSession(activeSession.id, {
+        messages: finalMessages,
+        trace: newTrace,
+      });
     } catch (error) {
-      console.error("Agent workflow error:", error);
+      console.error('Agent workflow error:', error);
       const errorMessage: Message = {
         id: uuidv4(),
-        agent: "System",
-        content: "An error occurred. Please try again.",
+        agent: 'System',
+        content: 'An error occurred. Please try again.',
       };
-      const finalMessages = [...updatedMessages.filter(m => !m.isLoading), errorMessage];
+      const finalMessages = [...activeSession.messages.filter(m => m.id !== loadingMessage.id), userMessage, errorMessage];
       updateSession(activeSession.id, { messages: finalMessages });
       toast({
-        title: "Error",
-        description: "There was an error processing your request.",
-        variant: "destructive",
+        title: 'Error',
+        description: 'There was an error processing your request.',
+        variant: 'destructive',
       });
     } finally {
       setIsLoading(false);
     }
   };
-  
+
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file && activeSessionId) {
+    if (file && activeSessionId && user) {
       const reader = new FileReader();
       reader.onload = (e) => {
         const dataUri = e.target?.result as string;
-        updateSession(activeSessionId, { document: { name: file.name, dataUri } });
-        
+        const updatedSession = { document: { name: file.name, dataUri } };
+        updateSession(activeSessionId, updatedSession);
+
         const systemMessage: Message = {
-            id: uuidv4(),
-            agent: 'System',
-            content: `Attached document: "${file.name}". You can now ask questions about it.`,
+          id: uuidv4(),
+          agent: 'System',
+          content: `Attached document: "${file.name}". You can now ask questions about it.`,
         };
+        
         updateSession(activeSessionId, {
             messages: [...(activeSession?.messages || []), systemMessage],
         });
 
         toast({
-          title: "Document Uploaded",
+          title: 'Document Uploaded',
           description: `${file.name} is ready. You can start asking questions.`,
         });
       };
@@ -162,47 +190,63 @@ export default function Home() {
   };
 
   const updateSession = (sessionId: string, updates: Partial<ChatSession>) => {
-    setSessions(prev =>
-      prev.map(s => (s.id === sessionId ? { ...s, ...updates } : s))
+    setSessions((prev) =>
+      prev.map((s) => {
+        if (s.id === sessionId) {
+          const newSession = { ...s, ...updates };
+          if (user) {
+            saveSessionToFirestore(user.uid, newSession);
+          }
+          return newSession;
+        }
+        return s;
+      })
     );
   };
 
   const createNewSession = () => {
+    if (!user) return;
     const newSession: ChatSession = {
       id: uuidv4(),
       startTime: new Date().toISOString(),
-      messages: [{
-        id: uuidv4(),
-        agent: "System",
-        content: `Welcome to IlmSaathi! I am your personal learning assistant. Ask me anything, or upload a document to get started.`,
-      }],
+      messages: [
+        {
+          id: uuidv4(),
+          agent: 'System',
+          content: `Welcome to IlmSaathi! I am your personal learning assistant. Ask me anything, or upload a document to get started.`,
+        },
+      ],
       trace: [],
     };
-    setSessions(prev => [...prev, newSession]);
+    setSessions((prev) => [...prev, newSession]);
     setActiveSessionId(newSession.id);
+    saveSessionToFirestore(user.uid, newSession);
   };
-  
-  const deleteSession = (sessionId: string) => {
-    setSessions(prev => prev.filter(s => s.id !== sessionId));
+
+  const deleteSession = async (sessionId: string) => {
+    if (!user) return;
+    await deleteSessionFromFirestore(user.uid, sessionId);
+    setSessions((prev) => prev.filter((s) => s.id !== sessionId));
     if (activeSessionId === sessionId) {
-      const remainingSessions = sessions.filter(s => s.id !== sessionId);
-      setActiveSessionId(remainingSessions.length > 0 ? remainingSessions[remainingSessions.length - 1].id : null);
+      const remainingSessions = sessions.filter((s) => s.id !== sessionId);
+      setActiveSessionId(
+        remainingSessions.length > 0
+          ? remainingSessions[remainingSessions.length - 1].id
+          : null
+      );
     }
     if (sessions.length === 1) {
-      localStorage.removeItem("chatSessions");
+        createNewSession();
     }
   };
 
-  useEffect(() => {
-    if (sessions.length === 0) {
-      createNewSession();
-    }
-  }, [sessions.length]);
-
+  if (loading || !user) {
+    return <div className="flex h-screen items-center justify-center">Loading...</div>;
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground flex">
-      <ChatHistorySidebar 
+      <ChatHistorySidebar
         sessions={sessions}
         activeSessionId={activeSessionId}
         onSessionSelect={setActiveSessionId}
@@ -210,163 +254,204 @@ export default function Home() {
         onDeleteSession={deleteSession}
       />
       <div className="flex-grow flex flex-col p-4 md:p-6 lg:p-8 overflow-hidden relative">
-          <main className="h-full flex flex-col">
-            <Card className="flex-grow flex flex-col shadow-lg rounded-xl overflow-hidden">
-              <CardHeader className="flex flex-row items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <IlmSaathiLogo className="h-8 w-8 text-primary" />
-                    <CardTitle className="font-headline text-2xl tracking-tight">IlmSaathi</CardTitle>
+        <main className="h-full flex flex-col">
+          <Card className="flex-grow flex flex-col shadow-lg rounded-xl overflow-hidden">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div className="flex items-center gap-3">
+                <IlmSaathiLogo className="h-8 w-8 text-primary" />
+                <CardTitle className="font-headline text-2xl tracking-tight">
+                  IlmSaathi
+                </CardTitle>
+              </div>
+              <div className="flex items-center gap-4">
+                {activeSession?.document && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Paperclip className="h-4 w-4" />
+                    <span className="truncate max-w-xs">
+                      {activeSession.document.name}
+                    </span>
                   </div>
-                  {activeSession?.document && (
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Paperclip className="h-4 w-4" />
-                      <span className="truncate max-w-xs">{activeSession.document.name}</span>
-                    </div>
-                  )}
-              </CardHeader>
-              <Separator />
-              <CardContent className="flex-1 p-0 flex flex-col overflow-hidden">
-                <ScrollArea className="flex-grow p-4 md:p-6" viewportRef={viewportRef}>
-                  <div className="space-y-6">
-                    {activeSession?.messages.map((msg) => (
-                      <ChatMessage 
-                        key={msg.id} 
-                        message={msg}
-                      />
-                    ))}
-                  </div>
-                </ScrollArea>
-                <div className="p-4 bg-card rounded-b-xl border-t mt-auto">
-                  <Form {...form}>
-                    <form
-                      onSubmit={form.handleSubmit(handleFormSubmit)}
-                      className="flex items-start gap-4"
-                    >
-                      <FormField
-                        control={form.control}
-                        name="message"
-                        render={({ field }) => (
-                          <FormItem className="flex-grow">
-                            <FormControl>
-                              <Textarea
-                                placeholder={activeSession?.document ? `Ask about ${activeSession.document.name}...` : 'Ask an educational question...'}
-                                className="resize-none"
-                                {...field}
-                                disabled={isLoading || !activeSession}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter' && !e.shiftKey) {
-                                    e.preventDefault();
-                                    form.handleSubmit(handleFormSubmit)();
-                                  }
-                                }}
-                              />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-                      <Button type="submit" size="icon" disabled={isLoading || !activeSession} className="rounded-full flex-shrink-0">
-                        <Send className="h-5 w-5" />
-                        <span className="sr-only">Send</span>
-                      </Button>
-                    </form>
-                  </Form>
-                </div>
-              </CardContent>
-            </Card>
-          </main>
-
-          <div className="absolute bottom-24 right-8 flex flex-col gap-4">
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button size="icon" variant="secondary" className="rounded-full shadow-lg h-14 w-14">
-                  <SlidersHorizontal />
+                )}
+                <Button variant="ghost" size="icon" onClick={logout}>
+                    <LogOut className="h-5 w-5"/>
                 </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle className="font-headline text-xl tracking-tight flex items-center gap-2">
-                    <SlidersHorizontal className="h-5 w-5 text-muted-foreground" />
-                    Controls
-                  </DialogTitle>
-                  <CardDescription>Adjust the AI's behavior to your needs.</CardDescription>
-                </DialogHeader>
-                <div className="space-y-6 pt-4">
-                  <div className="space-y-2">
-                    <input
-                      type="file"
-                      ref={fileInputRef}
-                      onChange={handleFileChange}
-                      className="hidden"
-                      accept=".pdf"
-                      disabled={!activeSession}
+              </div>
+            </CardHeader>
+            <Separator />
+            <CardContent className="flex-1 p-0 flex flex-col overflow-hidden">
+              <ScrollArea className="flex-grow p-4 md:p-6" viewportRef={viewportRef}>
+                <div className="space-y-6">
+                  {activeSession?.messages.map((msg) => (
+                    <ChatMessage key={msg.id} message={msg} />
+                  ))}
+                </div>
+              </ScrollArea>
+              <div className="p-4 bg-card rounded-b-xl border-t mt-auto">
+                <Form {...form}>
+                  <form
+                    onSubmit={form.handleSubmit(handleFormSubmit)}
+                    className="flex items-start gap-4"
+                  >
+                    <FormField
+                      control={form.control}
+                      name="message"
+                      render={({ field }) => (
+                        <FormItem className="flex-grow">
+                          <FormControl>
+                            <Textarea
+                              placeholder={
+                                activeSession?.document
+                                  ? `Ask about ${activeSession.document.name}...`
+                                  : 'Ask an educational question...'
+                              }
+                              className="resize-none"
+                              {...field}
+                              disabled={isLoading || !activeSession}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' && !e.shiftKey) {
+                                  e.preventDefault();
+                                  form.handleSubmit(handleFormSubmit)();
+                                }
+                              }}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
                     />
-                    <Button onClick={() => fileInputRef.current?.click()} disabled={!activeSession} className="w-full">
-                      <FileUp className="mr-2 h-5 w-5" />
-                      Upload PDF
+                    <Button
+                      type="submit"
+                      size="icon"
+                      disabled={isLoading || !activeSession}
+                      className="rounded-full flex-shrink-0"
+                    >
+                      <Send className="h-5 w-5" />
+                      <span className="sr-only">Send</span>
                     </Button>
-                  </div>
-                  <div className="space-y-2">
-                      <Label htmlFor="grade-level" className="flex items-center gap-2 text-sm font-medium">
-                          <GraduationCap className="h-5 w-5 text-muted-foreground" />
-                          <span>Grade Level: {gradeLevel}</span>
-                      </Label>
-                      <Slider
-                          id="grade-level"
-                          min={1}
-                          max={12}
-                          step={1}
-                          value={[gradeLevel]}
-                          onValueChange={(value) => setGradeLevel(value[0])}
-                          disabled={!activeSession || !!activeSession.document}
-                      />
-                  </div>
-                  <div className="space-y-3">
-                      <Label className="flex items-center gap-2 text-sm font-medium">
-                          <TextQuote className="h-5 w-5 text-muted-foreground" />
-                          <span>Response Length</span>
-                      </Label>
-                      <RadioGroup 
-                          value={responseLength}
-                          onValueChange={(value) => setResponseLength(value as ResponseLength)}
-                          className="flex items-center space-x-4"
-                          disabled={!activeSession || !!activeSession.document}>
-                          <div className="flex items-center space-x-2">
-                              <RadioGroupItem value="Short" id="short" />
-                              <Label htmlFor="short" className="font-normal">Short</Label>
-                          </div>
-                          <div className="flex items-center space-x-2">
-                              <RadioGroupItem value="Medium" id="medium" />
-                              <Label htmlFor="medium" className="font-normal">Medium</Label>
-                          </div>
-                          <div className="flex items-center space-x-2">
-                              <RadioGroupItem value="Detailed" id="detailed" />
-                              <Label htmlFor="detailed" className="font-normal">Detailed</Label>
-                          </div>
-                      </RadioGroup>
-                  </div>
-                </div>
-              </DialogContent>
-            </Dialog>
+                  </form>
+                </Form>
+              </div>
+            </CardContent>
+          </Card>
+        </main>
 
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button size="icon" variant="secondary" className="rounded-full shadow-lg h-14 w-14">
-                  <Binary />
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-3xl h-[80vh] flex flex-col">
-                <DialogHeader>
-                  <DialogTitle className="font-headline text-xl tracking-tight flex items-center gap-2">
-                    <Binary className="h-5 w-5 text-muted-foreground" />
-                    Agent Trace
-                  </DialogTitle>
-                </DialogHeader>
-                <div className="flex-grow overflow-hidden -mx-6 px-0">
-                  <AgentTraceView trace={activeSession?.trace || []} />
+        <div className="absolute bottom-24 right-8 flex flex-col gap-4">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button
+                size="icon"
+                variant="secondary"
+                className="rounded-full shadow-lg h-14 w-14"
+              >
+                <SlidersHorizontal />
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle className="font-headline text-xl tracking-tight flex items-center gap-2">
+                  <SlidersHorizontal className="h-5 w-5 text-muted-foreground" />
+                  Controls
+                </DialogTitle>
+                <CardDescription>
+                  Adjust the AI's behavior to your needs.
+                </CardDescription>
+              </DialogHeader>
+              <div className="space-y-6 pt-4">
+                <div className="space-y-2">
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileChange}
+                    className="hidden"
+                    accept=".pdf"
+                    disabled={!activeSession}
+                  />
+                  <Button
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={!activeSession}
+                    className="w-full"
+                  >
+                    <FileUp className="mr-2 h-5 w-5" />
+                    Upload PDF
+                  </Button>
                 </div>
-              </DialogContent>
-            </Dialog>
-          </div>
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="grade-level"
+                    className="flex items-center gap-2 text-sm font-medium"
+                  >
+                    <GraduationCap className="h-5 w-5 text-muted-foreground" />
+                    <span>Grade Level: {gradeLevel}</span>
+                  </Label>
+                  <Slider
+                    id="grade-level"
+                    min={1}
+                    max={12}
+                    step={1}
+                    value={[gradeLevel]}
+                    onValueChange={(value) => setGradeLevel(value[0])}
+                    disabled={!activeSession || !!activeSession.document}
+                  />
+                </div>
+                <div className="space-y-3">
+                  <Label className="flex items-center gap-2 text-sm font-medium">
+                    <TextQuote className="h-5 w-5 text-muted-foreground" />
+                    <span>Response Length</span>
+                  </Label>
+                  <RadioGroup
+                    value={responseLength}
+                    onValueChange={(value) =>
+                      setResponseLength(value as ResponseLength)
+                    }
+                    className="flex items-center space-x-4"
+                    disabled={!activeSession || !!activeSession.document}
+                  >
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="Short" id="short" />
+                      <Label htmlFor="short" className="font-normal">
+                        Short
+                      </Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="Medium" id="medium" />
+                      <Label htmlFor="medium" className="font-normal">
+                        Medium
+                      </Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="Detailed" id="detailed" />
+                      <Label htmlFor="detailed" className="font-normal">
+                        Detailed
+                      </Label>
+                    </div>
+                  </RadioGroup>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button
+                size="icon"
+                variant="secondary"
+                className="rounded-full shadow-lg h-14 w-14"
+              >
+                <Binary />
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-3xl h-[80vh] flex flex-col">
+              <DialogHeader>
+                <DialogTitle className="font-headline text-xl tracking-tight flex items-center gap-2">
+                  <Binary className="h-5 w-5 text-muted-foreground" />
+                  Agent Trace
+                </DialogTitle>
+              </DialogHeader>
+              <div className="flex-grow overflow-hidden -mx-6 px-0">
+                <AgentTraceView trace={activeSession?.trace || []} />
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
     </div>
   );
