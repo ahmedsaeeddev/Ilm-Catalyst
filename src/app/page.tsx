@@ -187,10 +187,10 @@ export default function Home() {
         onNewSession={createNewSession}
         onDeleteSession={deleteSession}
       />
-      <div className="flex-grow flex flex-col p-4 md:p-6 lg:p-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 flex-grow">
+      <div className="flex-grow flex flex-col p-4 md:p-6 lg:p-8 overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 flex-grow overflow-hidden">
           <main className="lg:col-span-2 h-full flex flex-col">
-            <Card className="flex-grow flex flex-col shadow-lg rounded-xl">
+            <Card className="flex-grow flex flex-col shadow-lg rounded-xl overflow-hidden">
               <CardHeader className="flex flex-row items-center justify-between">
                   <div className="flex items-center gap-3">
                     <IlmSaathiLogo className="h-8 w-8 text-primary" />
@@ -198,9 +198,9 @@ export default function Home() {
                   </div>
               </CardHeader>
               <Separator />
-              <CardContent className="flex-grow p-0 flex flex-col">
-                <ScrollArea className="flex-grow p-4 md:p-6" viewportRef={viewportRef}>
-                  <div className="space-y-6">
+              <CardContent className="flex-grow p-0 flex flex-col overflow-hidden">
+                <ScrollArea className="flex-grow" viewportRef={viewportRef}>
+                  <div className="p-4 md:p-6 space-y-6">
                     {activeSession?.messages.map((msg) => (
                       <ChatMessage key={msg.id} message={msg} />
                     ))}
