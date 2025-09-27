@@ -198,7 +198,7 @@ export default function Home() {
                   </div>
               </CardHeader>
               <Separator />
-              <CardContent className="flex-grow p-0 flex flex-col overflow-hidden">
+              <CardContent className="flex-1 p-0 flex flex-col overflow-y-auto">
                 <ScrollArea className="flex-grow" viewportRef={viewportRef}>
                   <div className="p-4 md:p-6 space-y-6">
                     {activeSession?.messages.map((msg) => (
@@ -206,9 +206,8 @@ export default function Home() {
                     ))}
                   </div>
                 </ScrollArea>
-                
-                <Separator />
-                <div className="p-4 bg-card rounded-b-xl">
+              </CardContent>
+                <div className="p-4 bg-card rounded-b-xl border-t">
                   <Form {...form}>
                     <form
                       onSubmit={form.handleSubmit(handleFormSubmit)}
@@ -243,7 +242,6 @@ export default function Home() {
                     </form>
                   </Form>
                 </div>
-              </CardContent>
             </Card>
           </main>
           
