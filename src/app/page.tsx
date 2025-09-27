@@ -6,11 +6,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { v4 as uuidv4 } from 'uuid';
 
-import type { Message, TraceStep, Language } from "@/lib/types";
+import type { Message, TraceStep, Language, ChatSession } from "@/lib/types";
 import { runConversationalTutor } from "@/app/actions";
 import { topics } from "@/lib/mock-data";
+import { saveToLocalStorage, loadFromLocalStorage } from "@/lib/utils";
 
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,7 +21,8 @@ import { Separator } from "@/components/ui/separator";
 import { IlmSaathiLogo } from "@/components/icons";
 import { ChatMessage } from "@/components/chat/chat-message";
 import { AgentTraceView } from "@/components/chat/agent-trace-view";
-import { Download, Languages, Send, BookCopy } from "lucide-react";
+import { ChatHistorySidebar } from "@/components/chat/chat-history-sidebar";
+import { Languages, Send, BookCopy } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 
@@ -29,11 +31,10 @@ const ChatFormSchema = z.object({
 });
 
 export default function Home() {
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [trace, setTrace] = useState<TraceStep[]>([]);
+  const [sessions, setSessions] = useState<ChatSession[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [language, setLanguage] = useState<Language>("English");
-  const [topic, setTopic] = useState<string>(topics[0]);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
@@ -42,29 +43,43 @@ export default function Home() {
     defaultValues: { message: "" },
   });
 
+  // Load sessions from local storage on initial render
+  useEffect(() => {
+    const savedSessions = loadFromLocalStorage<ChatSession[]>("chatSessions", []);
+    setSessions(savedSessions);
+    if (savedSessions.length > 0 && !activeSessionId) {
+      setActiveSessionId(savedSessions[savedSessions.length - 1].id);
+    }
+  }, []);
+
+  // Save sessions to local storage whenever they change
+  useEffect(() => {
+    if (sessions.length > 0) {
+      saveToLocalStorage("chatSessions", sessions);
+    }
+  }, [sessions]);
+  
+  // Auto-scroll to bottom of chat
   useEffect(() => {
     if (scrollAreaRef.current) {
       scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
     }
-  }, [messages]);
-  
-  useEffect(() => {
-    setMessages([
-        {
-          id: uuidv4(),
-          agent: "System",
-          content: `Welcome to IlmSaathi! I am your personal learning assistant. Select a topic and ask me anything about it.`,
-        },
-    ]);
-  }, []);
+  }, [sessions, activeSessionId]);
+
+  const activeSession = sessions.find(s => s.id === activeSessionId);
 
   const handleFormSubmit = async (data: z.infer<typeof ChatFormSchema>) => {
+    if (!activeSession) return;
+
     const userMessage: Message = {
       id: uuidv4(),
       agent: "User",
       content: data.message,
     };
-    setMessages((prev) => [...prev, userMessage]);
+
+    const updatedMessages = [...activeSession.messages, userMessage];
+    updateSession(activeSession.id, { messages: updatedMessages });
+
     form.reset();
     setIsLoading(true);
 
@@ -74,16 +89,16 @@ export default function Home() {
       content: "IlmSaathi is thinking...",
       isLoading: true,
     };
-    setMessages((prev) => [...prev, loadingMessage]);
+    updateSession(activeSession.id, { messages: [...updatedMessages, loadingMessage] });
 
     try {
       const result = await runConversationalTutor(
         data.message,
-        topic,
+        activeSession.topic,
         language
       );
       
-      setTrace(prev => [...prev, ...result.trace]);
+      const newTrace = [...(activeSession.trace || []), ...result.trace];
       
       const agentResponseMessage: Message = {
         id: uuidv4(),
@@ -91,7 +106,9 @@ export default function Home() {
         content: result.finalOutput,
       };
 
-      setMessages(prev => [...prev.filter(m => !m.isLoading), agentResponseMessage]);
+      const finalMessages = [...updatedMessages.filter(m => !m.isLoading), agentResponseMessage];
+      updateSession(activeSession.id, { messages: finalMessages, trace: newTrace });
+
     } catch (error) {
       console.error("Agent workflow error:", error);
       const errorMessage: Message = {
@@ -99,7 +116,8 @@ export default function Home() {
         agent: "System",
         content: "An error occurred. Please try again.",
       };
-      setMessages(prev => [...prev.filter(m => !m.isLoading), errorMessage]);
+      const finalMessages = [...updatedMessages.filter(m => !m.isLoading), errorMessage];
+      updateSession(activeSession.id, { messages: finalMessages });
       toast({
         title: "Error",
         description: "There was an error processing your request.",
@@ -110,150 +128,169 @@ export default function Home() {
     }
   };
 
-  const handleDownload = () => {
-    const data = JSON.stringify({
-      version: '1.0',
-      date: new Date().toISOString(),
-      learningPack: {
-        messages: messages.map(m => ({ ...m, content: typeof m.content === 'string' ? m.content : 'React Component Content' })),
-        trace,
-      }
-    }, null, 2);
-    const blob = new Blob([data], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `ilm-saathi-learning-pack-${new Date().toISOString().split('T')[0]}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+  const updateSession = (sessionId: string, updates: Partial<ChatSession>) => {
+    setSessions(prev =>
+      prev.map(s => (s.id === sessionId ? { ...s, ...updates } : s))
+    );
   };
   
   const handleTopicChange = (newTopic: string) => {
-    setTopic(newTopic);
-    setMessages([
-        {
-          id: uuidv4(),
-          agent: "System",
-          content: `Topic changed to ${newTopic}. How can I help you learn about it?`,
-        },
-    ]);
-    setTrace([]);
+    if (activeSession) {
+      updateSession(activeSession.id, { topic: newTopic });
+    }
   };
 
+  const createNewSession = () => {
+    const newSession: ChatSession = {
+      id: uuidv4(),
+      topic: topics[0],
+      startTime: new Date().toISOString(),
+      messages: [{
+        id: uuidv4(),
+        agent: "System",
+        content: `Welcome to IlmSaathi! I am your personal learning assistant. Select a topic and ask me anything about it.`,
+      }],
+      trace: [],
+    };
+    setSessions(prev => [...prev, newSession]);
+    setActiveSessionId(newSession.id);
+  };
+  
+  const deleteSession = (sessionId: string) => {
+    setSessions(prev => prev.filter(s => s.id !== sessionId));
+    if (activeSessionId === sessionId) {
+      const remainingSessions = sessions.filter(s => s.id !== sessionId);
+      setActiveSessionId(remainingSessions.length > 0 ? remainingSessions[remainingSessions.length - 1].id : null);
+    }
+     // Also remove from local storage if it's the last one
+    if (sessions.length === 1) {
+      localStorage.removeItem("chatSessions");
+    }
+  };
+
+  useEffect(() => {
+    if (sessions.length === 0) {
+      createNewSession();
+    }
+  }, [sessions.length]);
+
+
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col p-4 md:p-6 lg:p-8">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 flex-grow">
-        <main className="lg:col-span-2 h-full flex flex-col">
-          <Card className="flex-grow flex flex-col shadow-lg rounded-xl">
-            <CardHeader className="flex flex-row items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <IlmSaathiLogo className="h-8 w-8 text-primary" />
-                  <CardTitle className="font-headline text-2xl tracking-tight">IlmSaathi</CardTitle>
-                </div>
-            </CardHeader>
-            <Separator />
-            <CardContent className="flex-grow p-0 flex flex-col">
-              <ScrollArea className="flex-grow p-4 md:p-6" ref={scrollAreaRef}>
-                <div className="space-y-6">
-                  {messages.map((msg) => (
-                    <ChatMessage key={msg.id} message={msg} />
-                  ))}
-                </div>
-              </ScrollArea>
-              
+    <div className="min-h-screen bg-background text-foreground flex">
+      <ChatHistorySidebar 
+        sessions={sessions}
+        activeSessionId={activeSessionId}
+        onSessionSelect={setActiveSessionId}
+        onNewSession={createNewSession}
+        onDeleteSession={deleteSession}
+      />
+      <div className="flex-grow flex flex-col p-4 md:p-6 lg:p-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 flex-grow">
+          <main className="lg:col-span-2 h-full flex flex-col">
+            <Card className="flex-grow flex flex-col shadow-lg rounded-xl">
+              <CardHeader className="flex flex-row items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <IlmSaathiLogo className="h-8 w-8 text-primary" />
+                    <CardTitle className="font-headline text-2xl tracking-tight">IlmSaathi</CardTitle>
+                  </div>
+              </CardHeader>
               <Separator />
-              <div className="p-4 bg-card rounded-b-xl">
-                <Form {...form}>
-                  <form
-                    onSubmit={form.handleSubmit(handleFormSubmit)}
-                    className="flex items-start gap-4"
-                  >
-                    <FormField
-                      control={form.control}
-                      name="message"
-                      render={({ field }) => (
-                        <FormItem className="flex-grow">
-                          <FormControl>
-                            <Textarea
-                              placeholder="Ask a question about the selected topic..."
-                              className="resize-none"
-                              {...field}
-                              disabled={isLoading}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' && !e.shiftKey) {
-                                  e.preventDefault();
-                                  form.handleSubmit(handleFormSubmit)();
-                                }
-                              }}
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <Button type="submit" size="icon" disabled={isLoading} className="rounded-full flex-shrink-0">
-                      <Send className="h-5 w-5" />
-                      <span className="sr-only">Send</span>
-                    </Button>
-                  </form>
-                </Form>
-              </div>
-            </CardContent>
-          </Card>
-        </main>
-        
-        <aside className="lg:col-span-1 h-full flex flex-col space-y-6">
-           <Card className="shadow-lg rounded-xl">
-             <CardHeader>
-               <CardTitle className="font-headline text-xl tracking-tight">Controls</CardTitle>
-             </CardHeader>
-             <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm font-medium">
-                  <BookCopy className="h-5 w-5 text-muted-foreground" />
-                  <span>Topic</span>
+              <CardContent className="flex-grow p-0 flex flex-col">
+                <ScrollArea className="flex-grow p-4 md:p-6" ref={scrollAreaRef}>
+                  <div className="space-y-6">
+                    {activeSession?.messages.map((msg) => (
+                      <ChatMessage key={msg.id} message={msg} />
+                    ))}
+                  </div>
+                </ScrollArea>
+                
+                <Separator />
+                <div className="p-4 bg-card rounded-b-xl">
+                  <Form {...form}>
+                    <form
+                      onSubmit={form.handleSubmit(handleFormSubmit)}
+                      className="flex items-start gap-4"
+                    >
+                      <FormField
+                        control={form.control}
+                        name="message"
+                        render={({ field }) => (
+                          <FormItem className="flex-grow">
+                            <FormControl>
+                              <Textarea
+                                placeholder={activeSession ? `Ask a question about ${activeSession.topic}...` : 'Select a session to start'}
+                                className="resize-none"
+                                {...field}
+                                disabled={isLoading || !activeSession}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' && !e.shiftKey) {
+                                    e.preventDefault();
+                                    form.handleSubmit(handleFormSubmit)();
+                                  }
+                                }}
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                      <Button type="submit" size="icon" disabled={isLoading || !activeSession} className="rounded-full flex-shrink-0">
+                        <Send className="h-5 w-5" />
+                        <span className="sr-only">Send</span>
+                      </Button>
+                    </form>
+                  </Form>
                 </div>
-                <Select value={topic} onValueChange={handleTopicChange}>
-                  <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder="Select Topic" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {topics.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm font-medium">
-                  <Languages className="h-5 w-5 text-muted-foreground" />
-                  <span>Language</span>
+              </CardContent>
+            </Card>
+          </main>
+          
+          <aside className="lg:col-span-1 h-full flex flex-col space-y-6">
+            <Card className="shadow-lg rounded-xl">
+              <CardHeader>
+                <CardTitle className="font-headline text-xl tracking-tight">Controls</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-sm font-medium">
+                    <BookCopy className="h-5 w-5 text-muted-foreground" />
+                    <span>Topic</span>
+                  </div>
+                  <Select value={activeSession?.topic} onValueChange={handleTopicChange} disabled={!activeSession}>
+                    <SelectTrigger className="w-[180px]">
+                      <SelectValue placeholder="Select Topic" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {topics.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </div>
-                <Select value={language} onValueChange={(value) => setLanguage(value as Language)}>
-                  <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder="Language" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="English">English</SelectItem>
-                    <SelectItem value="Urdu">Urdu</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <Separator />
-              <Button onClick={handleDownload} disabled={messages.length <= 1} className="w-full">
-                <Download className="mr-2 h-4 w-4" />
-                Download Learning Pack
-              </Button>
-             </CardContent>
-           </Card>
-           <Card className="flex-grow flex flex-col shadow-lg rounded-xl">
-             <CardHeader>
-               <CardTitle className="font-headline text-xl tracking-tight">Agent Trace</CardTitle>
-             </CardHeader>
-             <CardContent className="flex-grow p-0">
-               <AgentTraceView trace={trace} />
-             </CardContent>
-           </Card>
-        </aside>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-sm font-medium">
+                    <Languages className="h-5 w-5 text-muted-foreground" />
+                    <span>Language</span>
+                  </div>
+                  <Select value={language} onValueChange={(value) => setLanguage(value as Language)} disabled={!activeSession}>
+                    <SelectTrigger className="w-[180px]">
+                      <SelectValue placeholder="Language" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="English">English</SelectItem>
+                      <SelectItem value="Urdu">Urdu</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="flex-grow flex flex-col shadow-lg rounded-xl">
+              <CardHeader>
+                <CardTitle className="font-headline text-xl tracking-tight">Agent Trace</CardTitle>
+              </CardHeader>
+              <CardContent className="flex-grow p-0">
+                <AgentTraceView trace={activeSession?.trace || []} />
+              </CardContent>
+            </Card>
+          </aside>
+        </div>
       </div>
     </div>
   );

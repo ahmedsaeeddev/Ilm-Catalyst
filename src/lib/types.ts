@@ -16,9 +16,16 @@ export type Message = {
   id: string;
   agent: Agent;
   content: React.ReactNode;
-  trace?: TraceStep[];
   isLoading?: boolean;
 };
+
+export type ChatSession = {
+  id: string;
+  topic: string;
+  startTime: string;
+  messages: Message[];
+  trace: TraceStep[];
+}
 
 export type TraceStep = {
   agent: Agent;
@@ -39,7 +46,7 @@ export type QuizQuestion = {
 
 export type CurriculumData = {
   [key: string]: {
-    [key: string]: string;
+    [key:string]: string;
   };
 };
 

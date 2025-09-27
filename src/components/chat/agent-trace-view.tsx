@@ -14,7 +14,7 @@ export function AgentTraceView({ trace }: { trace: TraceStep[] }) {
   if (trace.length === 0) {
     return (
       <div className="flex items-center justify-center h-full text-muted-foreground p-4 text-center">
-        <p>Agent activity and reasoning will appear here once the lesson starts.</p>
+        <p>Agent activity and reasoning will appear here once you start a conversation.</p>
       </div>
     );
   }
@@ -34,13 +34,13 @@ export function AgentTraceView({ trace }: { trace: TraceStep[] }) {
               <div className="space-y-4 text-xs font-mono">
                 <div>
                   <h4 className="font-semibold mb-1 text-muted-foreground">Input:</h4>
-                  <pre className="p-3 bg-muted rounded-md overflow-x-auto text-foreground">
+                  <pre className="p-3 bg-muted rounded-md text-foreground whitespace-pre-wrap break-all">
                     <code>{JSON.stringify(step.input, null, 2)}</code>
                   </pre>
                 </div>
                 <div>
                   <h4 className="font-semibold mb-1 text-muted-foreground">Output:</h4>
-                  <pre className="p-3 bg-muted rounded-md overflow-x-auto text-foreground">
+                  <pre className="p-3 bg-muted rounded-md text-foreground whitespace-pre-wrap break-all">
                     <code>{JSON.stringify(step.output, null, 2)}</code>
                   </pre>
                 </div>
