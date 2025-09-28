@@ -88,7 +88,7 @@ export default function ChatPage() {
 
   const activeSession = sessions.find((s) => s.id === activeSessionId);
 
-  const handleFormSubmit = async (data: z.infer<typeof ChatFormSchema>>) => {
+  const handleFormSubmit = async (data: z.infer<typeof ChatFormSchema>) => {
     if (!activeSession || !user) return;
 
     const userMessage: Message = {
