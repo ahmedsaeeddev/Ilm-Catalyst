@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -49,7 +50,11 @@ export default function AuthPage() {
       await signInWithPopup(auth, provider);
       router.push('/chat');
     } catch (error: any) {
-       toast({ title: 'Google Sign-in Error', description: error.message, variant: 'destructive' });
+      if (error.code === 'auth/popup-closed-by-user') {
+        console.log('Google Sign-in popup closed by user.');
+        return;
+      }
+      toast({ title: 'Google Sign-in Error', description: error.message, variant: 'destructive' });
     }
   };
 
