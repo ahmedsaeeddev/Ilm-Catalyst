@@ -89,7 +89,7 @@ export default function ChatPage() {
 
   const activeSession = sessions.find((s) => s.id === activeSessionId);
 
-  const handleFormSubmit = async (data: z.infer<typeof ChatFormSchema>>) => {
+  const handleFormSubmit = async (data: z.infer<typeof ChatFormSchema>) => {
     if (!activeSession || !user) return;
 
     const userMessage: Message = {
@@ -195,15 +195,16 @@ export default function ChatPage() {
   };
 
  const updateSession = (sessionId: string, updates: Partial<ChatSession>) => {
+    let updatedSession: ChatSession | undefined;
     const newSessions = sessions.map((s) => {
       if (s.id === sessionId) {
-        return { ...s, ...updates };
+        updatedSession = { ...s, ...updates };
+        return updatedSession;
       }
       return s;
     });
     setSessions(newSessions);
 
-    const updatedSession = newSessions.find((s) => s.id === sessionId);
     if (updatedSession && user) {
         saveSessionToFirestore(user.uid, updatedSession);
     }
