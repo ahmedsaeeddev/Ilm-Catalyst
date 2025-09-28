@@ -340,7 +340,7 @@ export default function Home() {
           </Card>
         </main>
 
-        <div className="absolute bottom-24 right-8 flex flex-col gap-4">
+        <div className="absolute top-24 right-8 flex flex-col gap-4">
           <Dialog>
             <DialogTrigger asChild>
               <Button
@@ -462,5 +462,3 @@ export default function Home() {
     </div>
   );
 }
-
-    
