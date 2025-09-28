@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import type { ChatSession } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Plus, MessageSquare, Trash2, PanelLeft, Settings, LogOut, User as UserIcon, BrainCircuit, Flame, PanelRight, BookCopy } from 'lucide-react';
+import { Plus, MessageSquare, Trash2, PanelLeft, Settings, LogOut, User as UserIcon, BrainCircuit, Flame, BookCopy, PanelRight } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,7 +36,6 @@ interface ChatHistorySidebarProps {
   onToggle: () => void;
   isMobileOpen: boolean;
   onMobileToggle: (open: boolean) => void;
-  className?: string;
 }
 
 function SidebarContent({
@@ -47,23 +46,23 @@ function SidebarContent({
   onDeleteSession,
   isCollapsed,
   onToggle,
-}: Omit<ChatHistorySidebarProps, 'isMobileOpen' | 'onMobileToggle'>) {
+}: Omit<ChatHistorySidebarProps, 'isMobileOpen' | 'onMobileToggle'| 'className'>) {
   const { user, logout, userProfile } = useAuth();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   return (
     <>
       <UserSettingsDialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen} />
-      <div className="flex flex-col h-full">
+      <div className="flex flex-col h-full bg-muted/50">
         <div className="flex items-center justify-between p-2 h-16 border-b">
           {!isCollapsed && <ThemeToggle />}
           <Button
             variant="ghost"
             size="icon"
             onClick={onToggle}
-            className={cn("h-9 w-9", isCollapsed && "hidden")}
+            className={cn("h-9 w-9", isCollapsed ? "mx-auto" : "hidden md:flex")}
           >
-            <PanelLeft className="h-5 w-5" />
+            {isCollapsed ? <PanelRight className="h-5 w-5" /> : <PanelLeft className="h-5 w-5" />}
           </Button>
         </div>
 
@@ -176,8 +175,13 @@ function SidebarContent({
 }
 
 export function ChatHistorySidebar(props: ChatHistorySidebarProps) {
-  const { isMobileOpen, onMobileToggle, ...desktopProps } = props;
+  const { isMobileOpen, onMobileToggle, isCollapsed, ...desktopProps } = props;
 
+  const sidebarContentProps = {
+    ...desktopProps,
+    isCollapsed: isCollapsed,
+  };
+  
   const mobileSheetProps = {
     ...desktopProps,
     isCollapsed: false,
@@ -187,18 +191,19 @@ export function ChatHistorySidebar(props: ChatHistorySidebarProps) {
   return (
     <>
       {/* Desktop Sidebar */}
-      <div className={cn("hidden md:flex", props.className)}>
-        <SidebarContent {...desktopProps} />
+      <div className={cn(
+        "hidden md:block transition-all duration-300 ease-in-out",
+        isCollapsed ? "w-14" : "w-64"
+      )}>
+        <SidebarContent {...sidebarContentProps} />
       </div>
 
       {/* Mobile Sidebar */}
-      <div className="md:hidden">
-        <Sheet open={isMobileOpen} onOpenChange={onMobileToggle}>
-          <SheetContent side="left" className="p-0 w-64">
-            <SidebarContent {...mobileSheetProps} />
-          </SheetContent>
-        </Sheet>
-      </div>
+      <Sheet open={isMobileOpen} onOpenChange={onMobileToggle}>
+        <SheetContent side="left" className="p-0 w-64">
+          <SidebarContent {...mobileSheetProps} />
+        </SheetContent>
+      </Sheet>
     </>
   );
 }

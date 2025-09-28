@@ -10,6 +10,7 @@ import {
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,10 +19,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { IlmCatalystLogo } from '@/components/icons';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/auth-context';
+import { Eye, EyeOff } from 'lucide-react';
 
 export default function AuthPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
   const { user, loading } = useAuth();
@@ -70,21 +73,32 @@ export default function AuthPage() {
   if(loading || user) {
     return <div className="flex h-screen items-center justify-center">Loading...</div>;
   }
+  
+  const formVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
+  };
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
-        <div className="flex items-center gap-3 mb-6">
+        <motion.div 
+            className="flex items-center gap-3 mb-6"
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5, delay: 0.2 }}
+        >
             <IlmCatalystLogo className="h-12 w-12" />
             <h1 className="font-headline text-4xl font-bold tracking-tight">
             IlmCatalyst
             </h1>
-        </div>
+        </motion.div>
       <Tabs defaultValue="signin" className="w-full max-w-md">
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="signin">Sign In</TabsTrigger>
           <TabsTrigger value="signup">Sign Up</TabsTrigger>
         </TabsList>
         <TabsContent value="signin">
+          <motion.div variants={formVariants} initial="hidden" animate="visible">
           <Card>
             <CardHeader>
               <CardTitle>Sign In</CardTitle>
@@ -105,15 +119,25 @@ export default function AuthPage() {
                     required
                   />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-2 relative">
                   <Label htmlFor="signin-password">Password</Label>
                   <Input
                     id="signin-password"
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
+                    className="pr-10"
                   />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-1 top-7 h-7 w-7"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>
                 </div>
                 <Button type="submit" className="w-full">
                   Sign In
@@ -134,8 +158,10 @@ export default function AuthPage() {
               </Button>
             </CardContent>
           </Card>
+          </motion.div>
         </TabsContent>
         <TabsContent value="signup">
+          <motion.div variants={formVariants} initial="hidden" animate="visible">
           <Card>
             <CardHeader>
               <CardTitle>Sign Up</CardTitle>
@@ -156,16 +182,26 @@ export default function AuthPage() {
                     required
                   />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-2 relative">
                   <Label htmlFor="signup-password">Password</Label>
                   <Input
                     id="signup-password"
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
                     minLength={6}
+                    className="pr-10"
                   />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-1 top-7 h-7 w-7"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>
                 </div>
                 <Button type="submit" className="w-full">
                   Sign Up
@@ -186,6 +222,7 @@ export default function AuthPage() {
               </Button>
             </CardContent>
           </Card>
+          </motion.div>
         </TabsContent>
       </Tabs>
     </div>

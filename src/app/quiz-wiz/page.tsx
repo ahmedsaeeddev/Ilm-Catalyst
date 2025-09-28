@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -5,6 +6,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import Link from 'next/link';
+import { motion } from 'framer-motion';
 import { runGenerateQuiz } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -47,6 +49,11 @@ export default function QuizWizPage() {
       numQuestions: 5,
     },
   });
+  
+  const cardVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
+  };
 
   const handleGenerateQuiz = async (values: QuizFormValues) => {
     setIsLoading(true);
@@ -129,7 +136,8 @@ export default function QuizWizPage() {
         </div>
       </header>
         <main className="flex-grow flex flex-col p-4 md:p-6 lg:p-8 overflow-auto">
-      <Card className="max-w-4xl w-full mx-auto shadow-lg">
+      <motion.div initial="hidden" animate="visible" variants={cardVariants} className="max-w-4xl w-full mx-auto">
+      <Card className="shadow-lg">
         <CardHeader>
           <div className="flex items-center gap-3">
             <BrainCircuit className="h-8 w-8 text-primary" />
@@ -293,6 +301,7 @@ export default function QuizWizPage() {
           )}
         </CardContent>
       </Card>
+      </motion.div>
       </main>
     </div>
   );

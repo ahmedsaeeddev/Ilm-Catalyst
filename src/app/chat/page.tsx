@@ -27,7 +27,7 @@ import { IlmCatalystLogo } from '@/components/icons';
 import { ChatMessage } from '@/components/chat/chat-message';
 import { AgentTraceView } from '@/components/chat/agent-trace-view';
 import { ChatHistorySidebar } from '@/components/chat/chat-history-sidebar';
-import { Send, SlidersHorizontal, TextQuote, GraduationCap, Binary, FileUp, Paperclip, PanelLeft } from 'lucide-react';
+import { Send, SlidersHorizontal, TextQuote, GraduationCap, Binary, FileUp, Paperclip, PanelLeft, Mic, MicOff } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Slider } from '@/components/ui/slider';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -35,6 +35,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useAuth } from '@/context/auth-context';
 import { cn } from '@/lib/utils';
+import SpeechRecognition, { useSpeechRecognition } from 'react-speech-recognition';
 
 const ChatFormSchema = z.object({
   message: z.string().min(1, 'Message cannot be empty.'),
@@ -55,10 +56,21 @@ export default function ChatPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
 
+  const {
+    transcript,
+    listening,
+    resetTranscript,
+    browserSupportsSpeechRecognition
+  } = useSpeechRecognition();
+
   const form = useForm<z.infer<typeof ChatFormSchema>>({
     resolver: zodResolver(ChatFormSchema),
     defaultValues: { message: '' },
   });
+
+  useEffect(() => {
+    form.setValue('message', transcript);
+  }, [transcript, form]);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -93,18 +105,17 @@ export default function ChatPage() {
   const handleFormSubmit = async (data: z.infer<typeof ChatFormSchema>) => {
     if (!activeSession || !user) return;
 
+    stopListening();
+
     const userMessage: Message = {
       id: uuidv4(),
       agent: 'User',
       content: data.message,
     };
-
-    updateSession(activeSession.id, {
-      messages: [...activeSession.messages, userMessage],
-    });
-
+    
     form.reset();
-    setIsLoading(true);
+
+    const currentMessages = activeSession.messages || [];
 
     const loadingMessage: Message = {
       id: uuidv4(),
@@ -114,8 +125,10 @@ export default function ChatPage() {
     };
     
     updateSession(activeSession.id, {
-        messages: [...activeSession.messages, userMessage, loadingMessage],
+        messages: [...currentMessages, userMessage, loadingMessage],
     });
+
+    setIsLoading(true);
     
     try {
       let result;
@@ -139,14 +152,14 @@ export default function ChatPage() {
         agent: activeSession.document ? 'Document Q&A' : 'Language Bridge',
         content: result.finalOutput,
       };
-
-      const finalMessages = activeSession.messages.filter(m => !m.isLoading);
-      finalMessages.push(userMessage, agentResponseMessage);
+      
+      const finalMessages = [...currentMessages, userMessage, agentResponseMessage];
 
       updateSession(activeSession.id, {
         messages: finalMessages,
         trace: newTrace,
       });
+
     } catch (error) {
       console.error('Agent workflow error:', error);
       const errorMessage: Message = {
@@ -154,8 +167,7 @@ export default function ChatPage() {
         agent: 'System',
         content: 'An error occurred. Please try again.',
       };
-      const finalMessages = activeSession.messages.filter(m => !m.isLoading);
-      finalMessages.push(userMessage, errorMessage);
+      const finalMessages = [...currentMessages, userMessage, errorMessage];
       updateSession(activeSession.id, { messages: finalMessages });
       toast({
         title: 'Error',
@@ -199,16 +211,34 @@ export default function ChatPage() {
     let updatedSession: ChatSession | undefined;
     const newSessions = sessions.map((s) => {
       if (s.id === sessionId) {
-        updatedSession = { ...s, ...updates, id: sessionId };
+        // Ensure messages are always an array, even if updates.messages is undefined
+        const newMessages = updates.messages || s.messages;
+        // Filter out loading messages if new messages are being set
+        const filteredMessages = updates.messages 
+            ? newMessages.filter(m => !m.isLoading) 
+            : newMessages;
+
+        updatedSession = { ...s, ...updates, id: sessionId, messages: filteredMessages };
+        
+        if (updates.messages) {
+            // If new messages are being added, include them all
+            updatedSession.messages = updates.messages;
+        }
+
         return updatedSession;
       }
       return s;
     });
-  
+
     setSessions(newSessions);
-  
+
     if (updatedSession && user) {
-      saveSessionToFirestore(user.uid, updatedSession);
+      // Create a version of the session for Firestore without loading messages
+      const sessionToSave = {
+        ...updatedSession,
+        messages: updatedSession.messages.filter(m => !m.isLoading),
+      };
+      saveSessionToFirestore(user.uid, sessionToSave);
     }
   };
   
@@ -234,19 +264,27 @@ export default function ChatPage() {
 
   const deleteSession = async (sessionId: string) => {
     if (!user) return;
-    setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+    const remainingSessions = sessions.filter((s) => s.id !== sessionId);
+    setSessions(remainingSessions);
+    
     if (activeSessionId === sessionId) {
-      const remainingSessions = sessions.filter((s) => s.id !== sessionId);
-      setActiveSessionId(
-        remainingSessions.length > 0
-          ? remainingSessions[remainingSessions.length - 1].id
-          : null
-      );
-       if (remainingSessions.length === 0) {
+      if (remainingSessions.length > 0) {
+        setActiveSessionId(remainingSessions[remainingSessions.length - 1].id);
+      } else {
         createNewSession();
       }
     }
     await deleteSessionFromFirestore(user.uid, sessionId);
+  };
+
+  const startListening = () => SpeechRecognition.startListening({ continuous: true, language: 'en-US' });
+  const stopListening = () => {
+    SpeechRecognition.stopListening();
+    if(transcript) {
+        form.setValue('message', transcript);
+        form.handleSubmit(handleFormSubmit)();
+    }
+    resetTranscript();
   };
 
   if (loading || !user) {
@@ -254,7 +292,7 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex">
+    <div className="flex h-screen bg-background text-foreground">
       <ChatHistorySidebar
         sessions={sessions}
         activeSessionId={activeSessionId}
@@ -271,21 +309,15 @@ export default function ChatPage() {
         onToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         isMobileOpen={isMobileSidebarOpen}
         onMobileToggle={setIsMobileSidebarOpen}
-        className={cn(
-          "bg-muted/50 transition-all duration-300 ease-in-out",
-          isSidebarCollapsed ? "w-0 md:w-14" : "w-64"
-        )}
       />
-       <div className="flex-grow flex flex-col p-2 md:p-4 lg:p-6 overflow-hidden relative">
+       <div className="flex-grow flex flex-col p-2 md:p-4 lg:p-6 overflow-hidden">
         <main className="h-full flex flex-col">
           <Card className="flex-grow flex flex-col shadow-lg rounded-xl overflow-hidden">
              <CardHeader className="flex flex-row items-center justify-between p-4 md:p-6">
                <div className="flex items-center gap-3">
-                 <div className="md:hidden">
-                    <Button variant="ghost" size="icon" onClick={() => setIsMobileSidebarOpen(true)}>
-                        <PanelLeft className="h-5 w-5" />
-                    </Button>
-                 </div>
+                 <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setIsMobileSidebarOpen(true)}>
+                    <PanelLeft className="h-5 w-5" />
+                 </Button>
                 <div className="hidden md:flex items-center gap-3">
                   <IlmCatalystLogo className="h-10 w-10" />
                   <CardTitle className="font-headline text-xl md:text-2xl tracking-tight">
@@ -293,7 +325,7 @@ export default function ChatPage() {
                   </CardTitle>
                 </div>
                </div>
-              <div className="absolute top-4 right-4 md:relative md:top-auto md:right-auto flex items-center gap-2">
+              <div className="flex items-center gap-2">
                 {activeSession?.document && (
                   <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground">
                     <Paperclip className="h-4 w-4" />
@@ -435,7 +467,7 @@ export default function ChatPage() {
                 <Form {...form}>
                   <form
                     onSubmit={form.handleSubmit(handleFormSubmit)}
-                    className="flex items-start gap-4"
+                    className="flex items-start gap-2"
                   >
                     <FormField
                       control={form.control}
@@ -445,7 +477,9 @@ export default function ChatPage() {
                           <FormControl>
                             <Textarea
                               placeholder={
-                                activeSession?.document
+                                listening 
+                                  ? 'Listening...' 
+                                  : activeSession?.document
                                   ? `Ask about ${activeSession.document.name}...`
                                   : 'Ask an educational question...'
                               }
@@ -463,6 +497,21 @@ export default function ChatPage() {
                         </FormItem>
                       )}
                     />
+                     {browserSupportsSpeechRecognition && (
+                        <Button
+                            type="button"
+                            size="icon"
+                            onClick={listening ? stopListening : startListening}
+                            disabled={isLoading || !activeSession}
+                            className={cn(
+                                "rounded-full flex-shrink-0",
+                                listening && "bg-destructive hover:bg-destructive/90"
+                            )}
+                        >
+                            {listening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+                            <span className="sr-only">{listening ? 'Stop Listening' : 'Start Listening'}</span>
+                        </Button>
+                    )}
                     <Button
                       type="submit"
                       size="icon"
