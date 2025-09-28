@@ -27,13 +27,14 @@ import { IlmCatalystLogo } from '@/components/icons';
 import { ChatMessage } from '@/components/chat/chat-message';
 import { AgentTraceView } from '@/components/chat/agent-trace-view';
 import { ChatHistorySidebar } from '@/components/chat/chat-history-sidebar';
-import { Send, SlidersHorizontal, TextQuote, GraduationCap, Binary, FileUp, Paperclip } from 'lucide-react';
+import { Send, SlidersHorizontal, TextQuote, GraduationCap, Binary, FileUp, Paperclip, PanelLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Slider } from '@/components/ui/slider';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useAuth } from '@/context/auth-context';
+import { cn } from '@/lib/utils';
 
 const ChatFormSchema = z.object({
   message: z.string().min(1, 'Message cannot be empty.'),
@@ -45,7 +46,7 @@ export default function ChatPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [gradeLevel, setGradeLevel] = useState(8);
   const [responseLength, setResponseLength] = useState<ResponseLength>('Medium');
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -88,7 +89,7 @@ export default function ChatPage() {
 
   const activeSession = sessions.find((s) => s.id === activeSessionId);
 
-  const handleFormSubmit = async (data: z.infer<typeof ChatFormSchema>) => {
+  const handleFormSubmit = async (data: z.infer<typeof ChatFormSchema>>) => {
     if (!activeSession || !user) return;
 
     const userMessage: Message = {
@@ -193,20 +194,18 @@ export default function ChatPage() {
     }
   };
 
-  const updateSession = (sessionId: string, updates: Partial<ChatSession>) => {
-    let updatedSession: ChatSession | null = null;
-    setSessions((prev) =>
-      prev.map((s) => {
-        if (s.id === sessionId) {
-          updatedSession = { ...s, ...updates, userId: user!.uid };
-          return updatedSession;
-        }
-        return s;
-      })
-    );
+ const updateSession = (sessionId: string, updates: Partial<ChatSession>) => {
+    const newSessions = sessions.map((s) => {
+      if (s.id === sessionId) {
+        return { ...s, ...updates };
+      }
+      return s;
+    });
+    setSessions(newSessions);
 
+    const updatedSession = newSessions.find((s) => s.id === sessionId);
     if (updatedSession && user) {
-      saveSessionToFirestore(user.uid, updatedSession);
+        saveSessionToFirestore(user.uid, updatedSession);
     }
 
     // Trigger a re-render to scroll down
@@ -268,20 +267,27 @@ export default function ChatPage() {
         onDeleteSession={deleteSession}
         isCollapsed={isSidebarCollapsed}
         onToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        className={cn(
+          "bg-muted/50 transition-all duration-300 ease-in-out",
+          isSidebarCollapsed ? "w-0 md:w-14" : "w-64"
+        )}
       />
        <div className="flex-grow flex flex-col p-2 md:p-4 lg:p-6 overflow-hidden relative">
         <main className="h-full flex flex-col">
           <Card className="flex-grow flex flex-col shadow-lg rounded-xl overflow-hidden">
              <CardHeader className="flex flex-row items-center justify-between p-4 md:p-6">
                <div className="flex items-center gap-3">
-                 <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-                    className="h-9 w-9 md:hidden"
-                  >
-                    <IlmCatalystLogo className="h-8 w-8" />
-                 </Button>
+                 <div className="md:hidden">
+                    <ChatHistorySidebar
+                        sessions={sessions}
+                        activeSessionId={activeSessionId}
+                        onSessionSelect={setActiveSessionId}
+                        onNewSession={createNewSession}
+                        onDeleteSession={deleteSession}
+                        isCollapsed={true}
+                        onToggle={() => {}}
+                    />
+                 </div>
                 <div className="hidden md:flex items-center gap-3">
                   <IlmCatalystLogo className="h-10 w-10" />
                   <CardTitle className="font-headline text-xl md:text-2xl tracking-tight">

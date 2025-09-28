@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -16,14 +17,13 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useAuth } from '@/context/auth-context';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { UserSettingsDialog } from './user-settings-dialog';
 import { ThemeToggle } from './theme-toggle';
-
+import { Sheet, SheetContent, SheetTrigger } from '../ui/sheet';
 
 interface ChatHistorySidebarProps {
   sessions: ChatSession[];
@@ -33,9 +33,10 @@ interface ChatHistorySidebarProps {
   onDeleteSession: (id: string) => void;
   isCollapsed: boolean;
   onToggle: () => void;
+  className?: string;
 }
 
-export function ChatHistorySidebar({
+function SidebarContent({
   sessions,
   activeSessionId,
   onSessionSelect,
@@ -50,22 +51,16 @@ export function ChatHistorySidebar({
   return (
     <>
       <UserSettingsDialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen} />
-      <div
-        className={cn(
-          "bg-muted/50 transition-all duration-300 ease-in-out flex-col",
-          isCollapsed ? "w-0 md:w-14" : "w-64",
-          "hidden md:flex"
-        )}
-      >
+      <div className="flex flex-col h-full">
         <div className="flex items-center justify-between p-2 h-16 border-b">
           {!isCollapsed && <ThemeToggle />}
           <Button
             variant="ghost"
             size="icon"
             onClick={onToggle}
-            className="h-9 w-9"
+            className={cn("h-9 w-9", isCollapsed && "hidden")}
           >
-            {isCollapsed ? <PanelRight className="h-5 w-5" /> : <PanelLeft className="h-5 w-5" />}
+            <PanelLeft className="h-5 w-5" />
           </Button>
         </div>
 
@@ -87,49 +82,48 @@ export function ChatHistorySidebar({
             </div>
               <div className="p-2 space-y-2">
                   {sessions.slice().reverse().map((session) => (
-                      <Button
-                      key={session.id}
-                      variant={session.id === activeSessionId ? 'secondary' : 'ghost'}
-                      className="w-full justify-start items-center group"
-                      onClick={() => onSessionSelect(session.id)}
-                      >
-                      <MessageSquare className="h-4 w-4 mr-2 flex-shrink-0" />
-                      {!isCollapsed && (
-                          <span className="truncate flex-grow text-left">
-                          {session.messages.find(m => m.agent === 'User')?.content.toString().substring(0, 25) || session.messages[0]?.content.toString().substring(0, 25) || "New Chat"}
-                          </span>
-                      )}
-                      
-                      {!isCollapsed && (
-                          <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                  <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-6 w-6 opacity-0 group-hover:opacity-100 flex-shrink-0"
-                                      onClick={(e) => e.stopPropagation()}
-                                  >
-                                      <Trash2 className="h-4 w-4" />
-                                  </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                  <AlertDialogHeader>
-                                  <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                      This action cannot be undone. This will permanently delete this chat session.
-                                  </AlertDialogDescription>
-                                  </AlertDialogHeader>
-                                  <AlertDialogFooter>
-                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                  <AlertDialogAction onClick={() => onDeleteSession(session.id)}>
-                                      Delete
-                                  </AlertDialogAction>
-                                  </AlertDialogFooter>
-                              </AlertDialogContent>
-                          </AlertDialog>
-
-                      )}
-                      </Button>
+                      <div key={session.id} className="relative group">
+                        <Button
+                        variant={session.id === activeSessionId ? 'secondary' : 'ghost'}
+                        className="w-full justify-start items-center"
+                        onClick={() => onSessionSelect(session.id)}
+                        >
+                          <MessageSquare className="h-4 w-4 mr-2 flex-shrink-0" />
+                          {!isCollapsed && (
+                              <span className="truncate flex-grow text-left">
+                              {session.messages.find(m => m.agent === 'User')?.content.toString().substring(0, 25) || session.messages[0]?.content.toString().substring(0, 25) || "New Chat"}
+                              </span>
+                          )}
+                        </Button>
+                        {!isCollapsed && (
+                            <AlertDialog>
+                                  <AlertDialogTrigger asChild>
+                                      <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          className="absolute top-1/2 -translate-y-1/2 right-1 h-6 w-6 opacity-0 group-hover:opacity-100"
+                                          onClick={(e) => e.stopPropagation()}
+                                      >
+                                          <Trash2 className="h-4 w-4" />
+                                      </Button>
+                                  </AlertDialogTrigger>
+                                  <AlertDialogContent>
+                                      <AlertDialogHeader>
+                                      <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                          This action cannot be undone. This will permanently delete this chat session.
+                                      </AlertDialogDescription>
+                                      </AlertDialogHeader>
+                                      <AlertDialogFooter>
+                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                      <AlertDialogAction onClick={() => onDeleteSession(session.id)}>
+                                          Delete
+                                      </AlertDialogAction>
+                                      </AlertDialogFooter>
+                                  </AlertDialogContent>
+                            </AlertDialog>
+                        )}
+                      </div>
                   ))}
               </div>
           </ScrollArea>
@@ -177,3 +171,30 @@ export function ChatHistorySidebar({
     </>
   );
 }
+
+export function ChatHistorySidebar(props: ChatHistorySidebarProps) {
+  return (
+    <>
+      <div className={cn("hidden md:flex", props.className)}>
+        <SidebarContent {...props} />
+      </div>
+
+      <Sheet>
+        <SheetTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden h-9 w-9"
+            onClick={props.onToggle}
+          >
+            <PanelLeft className="h-5 w-5" />
+          </Button>
+        </SheetTrigger>
+        <SheetContent side="left" className="p-0 w-64">
+           <SidebarContent {...props} isCollapsed={false} />
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+}
+
