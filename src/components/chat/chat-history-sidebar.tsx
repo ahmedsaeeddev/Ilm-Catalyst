@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import type { ChatSession } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Plus, MessageSquare, Trash2, PanelLeft, Settings, LogOut, User as UserIcon, BrainCircuit, Flame } from 'lucide-react';
+import { Plus, MessageSquare, Trash2, PanelLeft, Settings, LogOut, User as UserIcon, BrainCircuit, Flame, PanelRight } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,7 +41,7 @@ export function ChatHistorySidebar({
   onNewSession,
   onDeleteSession,
 }: ChatHistorySidebarProps) {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(true);
   const { user, logout, userProfile } = useAuth();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
@@ -50,8 +50,8 @@ export function ChatHistorySidebar({
       <UserSettingsDialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen} />
       <div
         className={cn(
-          "bg-muted/50 transition-all duration-300 ease-in-out flex flex-col",
-          isCollapsed ? "w-14" : "w-64"
+          "bg-muted/50 transition-all duration-300 ease-in-out flex-col md:flex hidden",
+          isCollapsed ? "md:w-14" : "md:w-64"
         )}
       >
         <div className="flex items-center justify-between p-2 h-16 border-b">
@@ -62,7 +62,7 @@ export function ChatHistorySidebar({
             onClick={() => setIsCollapsed(!isCollapsed)}
             className="h-9 w-9"
           >
-            <PanelLeft className="h-5 w-5" />
+            {isCollapsed ? <PanelRight className="h-5 w-5" /> : <PanelLeft className="h-5 w-5" />}
           </Button>
         </div>
 

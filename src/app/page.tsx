@@ -254,7 +254,7 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex">
+    <div className="min-h-screen bg-background text-foreground md:flex">
       <ChatHistorySidebar
         sessions={sessions}
         activeSessionId={activeSessionId}
@@ -262,25 +262,143 @@ export default function Home() {
         onNewSession={createNewSession}
         onDeleteSession={deleteSession}
       />
-      <div className="flex-grow flex flex-col p-4 md:p-6 lg:p-8 overflow-hidden relative">
+      <div className="flex-grow flex flex-col p-2 md:p-4 lg:p-6 overflow-hidden relative">
         <main className="h-full flex flex-col">
           <Card className="flex-grow flex flex-col shadow-lg rounded-xl overflow-hidden">
-            <CardHeader className="flex flex-row items-center justify-between">
+            <CardHeader className="flex flex-row items-center justify-between p-4 md:p-6">
               <div className="flex items-center gap-3">
                 <IlmCatalystLogo className="h-10 w-10" />
-                <CardTitle className="font-headline text-2xl tracking-tight">
+                <CardTitle className="font-headline text-xl md:text-2xl tracking-tight">
                   IlmCatalyst
                 </CardTitle>
               </div>
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2 md:gap-4">
                 {activeSession?.document && (
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Paperclip className="h-4 w-4" />
-                    <span className="truncate max-w-xs">
+                    <span className="truncate max-w-[100px] sm:max-w-xs">
                       {activeSession.document.name}
                     </span>
                   </div>
                 )}
+                 <div className="flex items-center gap-1 md:gap-2">
+                    <Dialog>
+                        <DialogTrigger asChild>
+                        <Button
+                            size="icon"
+                            variant="secondary"
+                            className="rounded-full shadow-lg h-9 w-9 md:h-10 md:w-10"
+                        >
+                            <SlidersHorizontal className="h-4 w-4 md:h-5 md:w-5" />
+                        </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle className="font-headline text-xl tracking-tight flex items-center gap-2">
+                            <SlidersHorizontal className="h-5 w-5 text-muted-foreground" />
+                            Controls
+                            </DialogTitle>
+                            <CardDescription>
+                            Adjust the AI's behavior to your needs.
+                            </CardDescription>
+                        </DialogHeader>
+                        <div className="space-y-6 pt-4">
+                            <div className="space-y-2">
+                            <input
+                                type="file"
+                                ref={fileInputRef}
+                                onChange={handleFileChange}
+                                className="hidden"
+                                accept=".pdf"
+                                disabled={!activeSession}
+                            />
+                            <Button
+                                onClick={() => fileInputRef.current?.click()}
+                                disabled={!activeSession}
+                                className="w-full"
+                            >
+                                <FileUp className="mr-2 h-5 w-5" />
+                                Upload PDF
+                            </Button>
+                            </div>
+                            <div className="space-y-2">
+                            <Label
+                                htmlFor="grade-level"
+                                className="flex items-center gap-2 text-sm font-medium"
+                            >
+                                <GraduationCap className="h-5 w-5 text-muted-foreground" />
+                                <span>Grade Level: {gradeLevel}</span>
+                            </Label>
+                            <Slider
+                                id="grade-level"
+                                min={1}
+                                max={12}
+                                step={1}
+                                value={[gradeLevel]}
+                                onValueChange={(value) => setGradeLevel(value[0])}
+                                disabled={!activeSession || !!activeSession.document}
+                            />
+                            </div>
+                            <div className="space-y-3">
+                            <Label className="flex items-center gap-2 text-sm font-medium">
+                                <TextQuote className="h-5 w-5 text-muted-foreground" />
+                                <span>Response Length</span>
+                            </Label>
+                            <RadioGroup
+                                value={responseLength}
+                                onValueChange={(value) =>
+                                setResponseLength(value as ResponseLength)
+                                }
+                                className="flex items-center space-x-4"
+                                disabled={!activeSession || !!activeSession.document}
+                            >
+                                <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="Short" id="short" />
+                                <Label htmlFor="short" className="font-normal">
+                                    Short
+                                </Label>
+                                </div>
+                                <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="Medium" id="medium" />
+                                <Label htmlFor="medium" className="font-normal">
+                                    Medium
+                                </Label>
+                                </div>
+                                <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="Detailed" id="detailed" />
+                                <Label htmlFor="detailed" className="font-normal">
+                                    Detailed
+                                </Label>
+                                </div>
+                            </RadioGroup>
+                            </div>
+                        </div>
+                        </DialogContent>
+                    </Dialog>
+
+                    <Dialog>
+                        <DialogTrigger asChild>
+                        <Button
+                            size="icon"
+                            variant="secondary"
+                            className="rounded-full shadow-lg h-9 w-9 md:h-10 md:w-10"
+                        >
+                            <Binary className="h-4 w-4 md:h-5 md:w-5" />
+                        </Button>
+                        </DialogTrigger>
+                        <DialogContent className="max-w-3xl h-[80vh] flex flex-col">
+                        <DialogHeader>
+                            <DialogTitle className="font-headline text-xl tracking-tight flex items-center gap-2">
+                            <Binary className="h-5 w-5 text-muted-foreground" />
+                            Agent Trace
+                            </DialogTitle>
+                        </DialogHeader>
+                        <div className="flex-grow overflow-hidden -mx-6 px-0">
+                            <AgentTraceView trace={activeSession?.trace || []} />
+                        </div>
+                        </DialogContent>
+                    </Dialog>
+                </div>
               </div>
             </CardHeader>
             <Separator />
@@ -339,125 +457,6 @@ export default function Home() {
             </CardContent>
           </Card>
         </main>
-
-        <div className="absolute top-24 right-8 flex flex-col gap-4">
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button
-                size="icon"
-                variant="secondary"
-                className="rounded-full shadow-lg h-12 w-12"
-              >
-                <SlidersHorizontal />
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle className="font-headline text-xl tracking-tight flex items-center gap-2">
-                  <SlidersHorizontal className="h-5 w-5 text-muted-foreground" />
-                  Controls
-                </DialogTitle>
-                <CardDescription>
-                  Adjust the AI's behavior to your needs.
-                </CardDescription>
-              </DialogHeader>
-              <div className="space-y-6 pt-4">
-                <div className="space-y-2">
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handleFileChange}
-                    className="hidden"
-                    accept=".pdf"
-                    disabled={!activeSession}
-                  />
-                  <Button
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={!activeSession}
-                    className="w-full"
-                  >
-                    <FileUp className="mr-2 h-5 w-5" />
-                    Upload PDF
-                  </Button>
-                </div>
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="grade-level"
-                    className="flex items-center gap-2 text-sm font-medium"
-                  >
-                    <GraduationCap className="h-5 w-5 text-muted-foreground" />
-                    <span>Grade Level: {gradeLevel}</span>
-                  </Label>
-                  <Slider
-                    id="grade-level"
-                    min={1}
-                    max={12}
-                    step={1}
-                    value={[gradeLevel]}
-                    onValueChange={(value) => setGradeLevel(value[0])}
-                    disabled={!activeSession || !!activeSession.document}
-                  />
-                </div>
-                <div className="space-y-3">
-                  <Label className="flex items-center gap-2 text-sm font-medium">
-                    <TextQuote className="h-5 w-5 text-muted-foreground" />
-                    <span>Response Length</span>
-                  </Label>
-                  <RadioGroup
-                    value={responseLength}
-                    onValueChange={(value) =>
-                      setResponseLength(value as ResponseLength)
-                    }
-                    className="flex items-center space-x-4"
-                    disabled={!activeSession || !!activeSession.document}
-                  >
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="Short" id="short" />
-                      <Label htmlFor="short" className="font-normal">
-                        Short
-                      </Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="Medium" id="medium" />
-                      <Label htmlFor="medium" className="font-normal">
-                        Medium
-                      </Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="Detailed" id="detailed" />
-                      <Label htmlFor="detailed" className="font-normal">
-                        Detailed
-                      </Label>
-                    </div>
-                  </RadioGroup>
-                </div>
-              </div>
-            </DialogContent>
-          </Dialog>
-
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button
-                size="icon"
-                variant="secondary"
-                className="rounded-full shadow-lg h-12 w-12"
-              >
-                <Binary />
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-3xl h-[80vh] flex flex-col">
-              <DialogHeader>
-                <DialogTitle className="font-headline text-xl tracking-tight flex items-center gap-2">
-                  <Binary className="h-5 w-5 text-muted-foreground" />
-                  Agent Trace
-                </DialogTitle>
-              </DialogHeader>
-              <div className="flex-grow overflow-hidden -mx-6 px-0">
-                <AgentTraceView trace={activeSession?.trace || []} />
-              </div>
-            </DialogContent>
-          </Dialog>
-        </div>
       </div>
     </div>
   );
