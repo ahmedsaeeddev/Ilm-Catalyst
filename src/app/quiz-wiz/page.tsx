@@ -1,9 +1,11 @@
+
 'use client';
 
 import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import Link from 'next/link';
 import { runGenerateQuiz } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, BrainCircuit, Sparkles } from 'lucide-react';
+import { Loader2, BrainCircuit, Sparkles, ArrowLeft } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Progress } from '@/components/ui/progress';
 
@@ -115,6 +117,14 @@ export default function QuizWizPage() {
 
   return (
     <div className="flex-grow flex flex-col p-4 md:p-6 lg:p-8 overflow-auto">
+       <div className="max-w-4xl w-full mx-auto mb-4">
+        <Link href="/" passHref>
+          <Button variant="outline">
+            <ArrowLeft className="mr-2" />
+            Back to Chat
+          </Button>
+        </Link>
+      </div>
       <Card className="max-w-4xl w-full mx-auto shadow-lg">
         <CardHeader>
           <div className="flex items-center gap-3">
