@@ -20,6 +20,7 @@ import {
 import { conversationalTutor } from '@/ai/flows/conversational-tutor';
 import { askAboutDocument } from '@/ai/flows/ask-about-document';
 import { generateQuiz } from '@/ai/flows/generate-quiz';
+import { textToSpeech } from '@/ai/flows/text-to-speech';
 import type { GenerateQuizInput, GenerateQuizOutput } from '@/lib/quiz-types';
 import { db, auth, storage } from '@/lib/firebase';
 import { collection, doc, setDoc, getDocs, deleteDoc, query, orderBy, getDoc, where } from 'firebase/firestore';
@@ -219,4 +220,9 @@ export async function updateUserProfileData(userId: string, data: Partial<UserPr
   } catch (error) {
     console.error("Error updating user profile:", error);
   }
+}
+
+export async function runTextToSpeech(text: string): Promise<string> {
+  const result = await textToSpeech({ text });
+  return result.audioDataUri;
 }
