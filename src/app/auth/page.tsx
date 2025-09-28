@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -17,18 +17,27 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { IlmCatalystLogo } from '@/components/icons';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/context/auth-context';
 
 export default function AuthPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const router = useRouter();
   const { toast } = useToast();
+  const { user, loading } = useAuth();
+
+  useEffect(() => {
+    if (!loading && user) {
+      router.push('/chat');
+    }
+  }, [user, loading, router]);
+
 
   const handleEmailSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       await createUserWithEmailAndPassword(auth, email, password);
-      router.push('/chat');
+      // Redirect is handled by useEffect
     } catch (error: any) {
       toast({ title: 'Sign-up Error', description: error.message, variant: 'destructive' });
     }
@@ -38,7 +47,7 @@ export default function AuthPage() {
     e.preventDefault();
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      router.push('/chat');
+      // Redirect is handled by useEffect
     } catch (error: any) {
       toast({ title: 'Sign-in Error', description: error.message, variant: 'destructive' });
     }
@@ -48,7 +57,7 @@ export default function AuthPage() {
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
-      router.push('/chat');
+      // Redirect is handled by useEffect
     } catch (error: any) {
       if (error.code === 'auth/popup-closed-by-user') {
         console.log('Google Sign-in popup closed by user.');
@@ -57,6 +66,10 @@ export default function AuthPage() {
       toast({ title: 'Google Sign-in Error', description: error.message, variant: 'destructive' });
     }
   };
+
+  if(loading || user) {
+    return <div className="flex h-screen items-center justify-center">Loading...</div>;
+  }
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
