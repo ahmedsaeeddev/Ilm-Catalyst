@@ -2,11 +2,12 @@
 "use client";
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import type { ChatSession } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Plus, MessageSquare, Trash2, PanelLeft, Settings, LogOut, User as UserIcon } from 'lucide-react';
+import { Plus, MessageSquare, Trash2, PanelLeft, Settings, LogOut, User as UserIcon, BrainCircuit } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -67,6 +68,14 @@ export function ChatHistorySidebar({
 
         <div className="flex-grow">
           <ScrollArea className="h-full">
+            <div className="p-2 space-y-1">
+                <Link href="/quiz-wiz" passHref>
+                   <Button variant="ghost" className="w-full justify-start">
+                     <BrainCircuit className="h-4 w-4 mr-2 flex-shrink-0" />
+                     {!isCollapsed && <span className="truncate">Quiz Wiz</span>}
+                   </Button>
+                </Link>
+            </div>
               <div className="p-2 space-y-2">
                   {sessions.slice().reverse().map((session) => (
                       <Button

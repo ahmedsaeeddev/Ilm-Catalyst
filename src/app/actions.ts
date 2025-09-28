@@ -19,6 +19,8 @@ import {
 } from '@/ai/flows/curate-content-based-on-assessment';
 import { conversationalTutor } from '@/ai/flows/conversational-tutor';
 import { askAboutDocument } from '@/ai/flows/ask-about-document';
+import { generateQuiz } from '@/ai/flows/generate-quiz';
+import type { GenerateQuizInput, GenerateQuizOutput } from '@/lib/quiz-types';
 import { db, auth, storage } from '@/lib/firebase';
 import { collection, doc, setDoc, getDocs, deleteDoc, query, orderBy } from 'firebase/firestore';
 import { updateProfile, User } from 'firebase/auth';
@@ -189,4 +191,8 @@ export async function uploadProfileImage(userId: string, file: File): Promise<st
   await uploadBytes(storageRef, file);
   const downloadURL = await getDownloadURL(storageRef);
   return downloadURL;
+}
+
+export async function runGenerateQuiz(input: GenerateQuizInput): Promise<GenerateQuizOutput> {
+  return await generateQuiz(input);
 }

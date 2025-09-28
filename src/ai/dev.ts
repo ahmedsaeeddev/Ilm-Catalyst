@@ -7,3 +7,4 @@ import '@/ai/flows/adjust-learning-path-dynamically.ts';
 import '@/ai/flows/curate-content-based-on-assessment.ts';
 import '@/ai/flows/conversational-tutor.ts';
 import '@/ai/flows/ask-about-document.ts';
+import '@/ai/flows/generate-quiz.ts';
