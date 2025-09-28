@@ -2,27 +2,27 @@
   "placeholderImages": [
     {
       "id": "hero-dashboard",
-      "description": "A clean, modern dashboard UI for an educational platform.",
-      "imageUrl": "https://images.unsplash.com/photo-1758411898021-ef0dadaaa295?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxkYXNoYm9hcmQlMjBVSXxlbnwwfHx8fDE3NTkwMjkxODR8MA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "dashboard UI"
+      "description": "A student interacting with the IlmCatalyst learning interface on a tablet.",
+      "imageUrl": "https://images.unsplash.com/photo-1544717305-2782549b5136?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxlLWxlYXJuaW5nJTIwaW50ZXJmYWNlfGVufDB8fHx8MTc1OTA0MjIyN3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "e-learning interface"
     },
     {
       "id": "avatar1",
-      "description": "Avatar for a female professor.",
-      "imageUrl": "https://images.unsplash.com/photo-1758685848602-09e52ef9c7d3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxmZW1hbGUlMjBwcm9mZXNzb3J8ZW58MHx8fHwxNzU4OTU0NDkxfDA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "female professor"
+      "description": "Avatar for a female teacher.",
+      "imageUrl": "https://images.unsplash.com/photo-1580894732444-84cf4b752363?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxmZW1hbGUlMjB0ZWFjaGVyfGVufDB8fHx8MTc1ODk1NDQ5MXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "female teacher"
     },
     {
       "id": "avatar2",
       "description": "Avatar for a male student.",
-      "imageUrl": "https://images.unsplash.com/photo-1624918479892-3e5df2910410?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxtYWxlJTIwc3R1ZGVudHxlbnwwfHx8fDE3NTg5NjczNjJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageUrl": "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxtYWxlJTIwc3R1ZGVudCUyMHBvcnRyYWl0fGVufDB8fHx8MTc1ODk2NzM2Mnww&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "male student"
     },
     {
       "id": "avatar3",
-      "description": "Avatar for a female administrator.",
-      "imageUrl": "https://images.unsplash.com/photo-1736939681295-bb2e6759dddc?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxmZW1hbGUlMjBhZG1pbmlzdHJhdG9yfGVufDB8fHx8MTc1ODk1NDQ5MXww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "female administrator"
+      "description": "Avatar for a male school principal.",
+      "imageUrl": "https://images.unsplash.com/photo-1568602471322-7826e166e803?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxtYWxlJTIwcHJpbmNpcGFsfGVufDB8fHx8MTc1ODk1NDQ5MXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "male principal"
     }
   ]
 }
