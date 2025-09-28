@@ -22,7 +22,7 @@ import { askAboutDocument } from '@/ai/flows/ask-about-document';
 import { generateQuiz } from '@/ai/flows/generate-quiz';
 import type { GenerateQuizInput, GenerateQuizOutput } from '@/lib/quiz-types';
 import { db, auth, storage } from '@/lib/firebase';
-import { collection, doc, setDoc, getDocs, deleteDoc, query, orderBy, getDoc } from 'firebase/firestore';
+import { collection, doc, setDoc, getDocs, deleteDoc, query, orderBy, getDoc, where } from 'firebase/firestore';
 import { updateProfile, User } from 'firebase/auth';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
@@ -145,8 +145,9 @@ export async function runFullAgentWorkflow(
 
 export async function saveSessionToFirestore(userId: string, session: ChatSession) {
   try {
-    const sessionRef = doc(db, 'users', userId, 'sessions', session.id);
-    await setDoc(sessionRef, session);
+    const sessionWithUser = { ...session, userId };
+    const sessionRef = doc(db, 'chats_backup', session.id);
+    await setDoc(sessionRef, sessionWithUser);
   } catch (error) {
     console.error("Error saving session to Firestore: ", error);
   }
@@ -154,8 +155,8 @@ export async function saveSessionToFirestore(userId: string, session: ChatSessio
 
 export async function loadSessionsFromFirestore(userId: string): Promise<ChatSession[]> {
   try {
-    const sessionsRef = collection(db, 'users', userId, 'sessions');
-    const q = query(sessionsRef, orderBy('startTime', 'asc'));
+    const sessionsRef = collection(db, 'chats_backup');
+    const q = query(sessionsRef, where('userId', '==', userId), orderBy('startTime', 'asc'));
     const querySnapshot = await getDocs(q);
     const sessions = querySnapshot.docs.map(doc => doc.data() as ChatSession);
     return sessions;
@@ -167,7 +168,7 @@ export async function loadSessionsFromFirestore(userId: string): Promise<ChatSes
 
 export async function deleteSessionFromFirestore(userId: string, sessionId: string) {
   try {
-    const sessionRef = doc(db, 'users', userId, 'sessions', sessionId);
+    const sessionRef = doc(db, 'chats_backup', sessionId);
     await deleteDoc(sessionRef);
   } catch (error) {
     console.error("Error deleting session from Firestore: ", error);

@@ -45,6 +45,7 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
   const [gradeLevel, setGradeLevel] = useState(8);
   const [responseLength, setResponseLength] = useState<ResponseLength>('Medium');
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -136,7 +137,7 @@ export default function Home() {
         content: result.finalOutput,
       };
 
-      const finalMessages = activeSession.messages.filter(m => !m.isLoading);
+      const finalMessages = activeSession.messages.filter(m => m.isLoading);
       finalMessages.push(userMessage, agentResponseMessage);
 
       updateSession(activeSession.id, {
@@ -195,9 +196,8 @@ export default function Home() {
     setSessions((prev) =>
       prev.map((s) => {
         if (s.id === sessionId) {
-          const newSession = { ...s, ...updates };
+          const newSession = { ...s, ...updates, userId: user!.uid };
           if (user) {
-            // Firestore save is debounced or handled carefully in a real app
             saveSessionToFirestore(user.uid, newSession);
           }
           return newSession;
@@ -217,6 +217,7 @@ export default function Home() {
     if (!user) return;
     const newSession: ChatSession = {
       id: uuidv4(),
+      userId: user.uid,
       startTime: new Date().toISOString(),
       messages: [
         {
@@ -254,27 +255,39 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground md:flex">
+    <div className="min-h-screen bg-background text-foreground flex">
       <ChatHistorySidebar
         sessions={sessions}
         activeSessionId={activeSessionId}
         onSessionSelect={setActiveSessionId}
         onNewSession={createNewSession}
         onDeleteSession={deleteSession}
+        isCollapsed={isSidebarCollapsed}
+        onToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
       />
-      <div className="flex-grow flex flex-col p-2 md:p-4 lg:p-6 overflow-hidden relative">
+       <div className="flex-grow flex flex-col p-2 md:p-4 lg:p-6 overflow-hidden relative">
         <main className="h-full flex flex-col">
           <Card className="flex-grow flex flex-col shadow-lg rounded-xl overflow-hidden">
-            <CardHeader className="flex flex-row items-center justify-between p-4 md:p-6">
-              <div className="flex items-center gap-3">
-                <IlmCatalystLogo className="h-10 w-10" />
-                <CardTitle className="font-headline text-xl md:text-2xl tracking-tight">
-                  IlmCatalyst
-                </CardTitle>
-              </div>
-              <div className="flex items-center gap-2 md:gap-4">
+             <CardHeader className="flex flex-row items-center justify-between p-4 md:p-6">
+               <div className="flex items-center gap-3">
+                 <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+                    className="h-9 w-9 md:hidden"
+                  >
+                    <IlmCatalystLogo className="h-8 w-8" />
+                 </Button>
+                <div className="hidden md:flex items-center gap-3">
+                  <IlmCatalystLogo className="h-10 w-10" />
+                  <CardTitle className="font-headline text-xl md:text-2xl tracking-tight">
+                    IlmCatalyst
+                  </CardTitle>
+                </div>
+               </div>
+              <div className="absolute top-4 right-4 md:relative md:top-auto md:right-auto flex items-center gap-2">
                 {activeSession?.document && (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground">
                     <Paperclip className="h-4 w-4" />
                     <span className="truncate max-w-[100px] sm:max-w-xs">
                       {activeSession.document.name}
@@ -287,9 +300,9 @@ export default function Home() {
                         <Button
                             size="icon"
                             variant="secondary"
-                            className="rounded-full shadow-lg h-9 w-9 md:h-10 md:w-10"
+                            className="rounded-full shadow-lg h-9 w-9"
                         >
-                            <SlidersHorizontal className="h-4 w-4 md:h-5 md:w-5" />
+                            <SlidersHorizontal className="h-4 w-4" />
                         </Button>
                         </DialogTrigger>
                         <DialogContent>
@@ -381,9 +394,9 @@ export default function Home() {
                         <Button
                             size="icon"
                             variant="secondary"
-                            className="rounded-full shadow-lg h-9 w-9 md:h-10 md:w-10"
+                            className="rounded-full shadow-lg h-9 w-9"
                         >
-                            <Binary className="h-4 w-4 md:h-5 md:w-5" />
+                            <Binary className="h-4 w-4" />
                         </Button>
                         </DialogTrigger>
                         <DialogContent className="max-w-3xl h-[80vh] flex flex-col">

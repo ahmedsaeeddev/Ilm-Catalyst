@@ -23,6 +23,7 @@ export type Message = {
 
 export type ChatSession = {
   id: string;
+  userId: string;
   startTime: string;
   messages: Message[];
   trace: TraceStep[];

@@ -32,6 +32,8 @@ interface ChatHistorySidebarProps {
   onSessionSelect: (id: string) => void;
   onNewSession: () => void;
   onDeleteSession: (id: string) => void;
+  isCollapsed: boolean;
+  onToggle: () => void;
 }
 
 export function ChatHistorySidebar({
@@ -40,8 +42,9 @@ export function ChatHistorySidebar({
   onSessionSelect,
   onNewSession,
   onDeleteSession,
+  isCollapsed,
+  onToggle,
 }: ChatHistorySidebarProps) {
-  const [isCollapsed, setIsCollapsed] = useState(true);
   const { user, logout, userProfile } = useAuth();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
@@ -50,8 +53,9 @@ export function ChatHistorySidebar({
       <UserSettingsDialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen} />
       <div
         className={cn(
-          "bg-muted/50 transition-all duration-300 ease-in-out flex-col md:flex hidden",
-          isCollapsed ? "md:w-14" : "md:w-64"
+          "bg-muted/50 transition-all duration-300 ease-in-out flex-col",
+          isCollapsed ? "w-0 md:w-14" : "w-64",
+          "hidden md:flex"
         )}
       >
         <div className="flex items-center justify-between p-2 h-16 border-b">
@@ -59,7 +63,7 @@ export function ChatHistorySidebar({
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setIsCollapsed(!isCollapsed)}
+            onClick={onToggle}
             className="h-9 w-9"
           >
             {isCollapsed ? <PanelRight className="h-5 w-5" /> : <PanelLeft className="h-5 w-5" />}
