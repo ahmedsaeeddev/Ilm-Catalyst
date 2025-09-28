@@ -30,7 +30,7 @@ const AnimatedNumber = ({ value, isInt=true }: { value: number, isInt?: boolean 
   useEffect(() => {
     if (isInView) {
       animate(
-        'span',
+        scope.current,
         {
           innerHTML: isInt ? value.toFixed(0) : value.toFixed(1),
         },
@@ -43,7 +43,7 @@ const AnimatedNumber = ({ value, isInt=true }: { value: number, isInt?: boolean 
         }
       );
     }
-  }, [isInView, animate, value, isInt]);
+  }, [isInView, animate, value, isInt, scope]);
 
   return <span ref={scope}>0</span>;
 };
@@ -622,5 +622,7 @@ export default function LandingPage() {
     </div>
   );
 }
+
+    
 
     
