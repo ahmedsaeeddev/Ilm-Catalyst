@@ -62,3 +62,9 @@ export type AgentOutput =
   | AdjustLearningPathOutput
   | CurateContentBasedOnAssessmentOutput
   | AskAboutDocumentOutput;
+
+export interface UserProfile {
+  uid: string;
+  streak: number;
+  lastStreakUpdate: string; // ISO date string
+}

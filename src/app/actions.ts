@@ -22,12 +22,12 @@ import { askAboutDocument } from '@/ai/flows/ask-about-document';
 import { generateQuiz } from '@/ai/flows/generate-quiz';
 import type { GenerateQuizInput, GenerateQuizOutput } from '@/lib/quiz-types';
 import { db, auth, storage } from '@/lib/firebase';
-import { collection, doc, setDoc, getDocs, deleteDoc, query, orderBy } from 'firebase/firestore';
+import { collection, doc, setDoc, getDocs, deleteDoc, query, orderBy, getDoc } from 'firebase/firestore';
 import { updateProfile, User } from 'firebase/auth';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 
-import type { Agent, ResponseLength, QuizQuestion, TraceStep, ChatSession } from '@/lib/types';
+import type { Agent, ResponseLength, QuizQuestion, TraceStep, ChatSession, UserProfile } from '@/lib/types';
 import { curriculumData } from '@/lib/mock-data';
 
 export async function runConversationalTutor(
@@ -195,4 +195,27 @@ export async function uploadProfileImage(userId: string, file: File): Promise<st
 
 export async function runGenerateQuiz(input: GenerateQuizInput): Promise<GenerateQuizOutput> {
   return await generateQuiz(input);
+}
+
+export async function getUserProfile(userId: string): Promise<UserProfile | null> {
+  try {
+    const profileRef = doc(db, 'userProfiles', userId);
+    const docSnap = await getDoc(profileRef);
+    if (docSnap.exists()) {
+      return docSnap.data() as UserProfile;
+    }
+    return null;
+  } catch (error) {
+    console.error("Error getting user profile:", error);
+    return null;
+  }
+}
+
+export async function updateUserProfileData(userId: string, data: Partial<UserProfile>): Promise<void> {
+  try {
+    const profileRef = doc(db, 'userProfiles', userId);
+    await setDoc(profileRef, data, { merge: true });
+  } catch (error) {
+    console.error("Error updating user profile:", error);
+  }
 }

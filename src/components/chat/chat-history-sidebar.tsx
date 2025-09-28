@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import type { ChatSession } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Plus, MessageSquare, Trash2, PanelLeft, Settings, LogOut, User as UserIcon, BrainCircuit } from 'lucide-react';
+import { Plus, MessageSquare, Trash2, PanelLeft, Settings, LogOut, User as UserIcon, BrainCircuit, Flame } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -42,7 +42,7 @@ export function ChatHistorySidebar({
   onDeleteSession,
 }: ChatHistorySidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const { user, logout } = useAuth();
+  const { user, logout, userProfile } = useAuth();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   return (
@@ -147,6 +147,10 @@ export function ChatHistorySidebar({
               <DropdownMenuContent className="w-56 mb-2" side={isCollapsed ? "right" : "top"} align="start">
                 <DropdownMenuLabel>My Account</DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                 <DropdownMenuItem disabled>
+                  <Flame className="mr-2 h-4 w-4" />
+                  <span>Streak: {userProfile?.streak ?? 0} days</span>
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setIsSettingsOpen(true)}>
                   <Settings className="mr-2 h-4 w-4" />
                   <span>Settings</span>
