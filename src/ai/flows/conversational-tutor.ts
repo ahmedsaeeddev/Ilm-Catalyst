@@ -8,7 +8,7 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
+import { z } from 'zod';
 
 const ConversationalTutorInputSchema = z.object({
   message: z.string().describe('The student’s message or question.'),
@@ -38,7 +38,7 @@ const prompt = ai.definePrompt({
   name: 'conversationalTutorPrompt',
   input: { schema: ConversationalTutorInputSchema },
   output: { schema: ConversationalTutorOutputSchema },
-  prompt: `You are IlmSaathi, a friendly and expert educational tutor for students.
+  prompt: `You are IlmCatalyst, a friendly and expert educational tutor for students.
 
 Your goal is to help students learn by answering their questions and explaining concepts clearly.
 Always be encouraging and supportive. Keep your responses focused on educational topics.

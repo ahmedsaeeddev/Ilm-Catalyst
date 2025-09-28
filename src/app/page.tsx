@@ -23,7 +23,7 @@ import { Form, FormControl, FormField, FormItem } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { IlmSaathiLogo } from '@/components/icons';
+import { IlmCatalystLogo } from '@/components/icons';
 import { ChatMessage } from '@/components/chat/chat-message';
 import { AgentTraceView } from '@/components/chat/agent-trace-view';
 import { ChatHistorySidebar } from '@/components/chat/chat-history-sidebar';
@@ -105,7 +105,7 @@ export default function Home() {
     const loadingMessage: Message = {
       id: uuidv4(),
       agent: 'System',
-      content: 'IlmSaathi is thinking...',
+      content: 'IlmCatalyst is thinking...',
       isLoading: true,
     };
     
@@ -222,7 +222,7 @@ export default function Home() {
         {
           id: uuidv4(),
           agent: 'System',
-          content: `Welcome to IlmSaathi! I am your personal learning assistant. Ask me anything, or upload a document to get started.`,
+          content: `Welcome to IlmCatalyst! I am your personal learning assistant. Ask me anything, or upload a document to get started.`,
         },
       ],
       trace: [],
@@ -267,9 +267,9 @@ export default function Home() {
           <Card className="flex-grow flex flex-col shadow-lg rounded-xl overflow-hidden">
             <CardHeader className="flex flex-row items-center justify-between">
               <div className="flex items-center gap-3">
-                <IlmSaathiLogo className="h-8 w-8 text-primary" />
+                <IlmCatalystLogo className="h-8 w-8 text-primary" />
                 <CardTitle className="font-headline text-2xl tracking-tight">
-                  IlmSaathi
+                  IlmCatalyst
                 </CardTitle>
               </div>
               <div className="flex items-center gap-4">
@@ -462,5 +462,3 @@ export default function Home() {
     </div>
   );
 }
-
-    

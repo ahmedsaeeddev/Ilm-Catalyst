@@ -21,11 +21,11 @@ const agentDetails: Record<
   { icon: LucideIcon; color: string; name: string }
 > = {
   User: { icon: User, color: "bg-primary text-primary-foreground", name: "You" },
-  System: { icon: Bot, color: "bg-secondary text-secondary-foreground", name: "IlmSaathi System" },
+  System: { icon: Bot, color: "bg-secondary text-secondary-foreground", name: "IlmCatalyst System" },
   Assessment: { icon: FileQuestion, color: "bg-blue-500 text-white", name: "Assessment Agent" },
   Adaptation: { icon: GitFork, color: "bg-purple-500 text-white", name: "Adaptation Agent" },
   "Content Curation": { icon: BookOpenText, color: "bg-orange-500 text-white", name: "Content Curator" },
-  "Language Bridge": { icon: GraduationCap, color: "bg-green-500 text-white", name: "IlmSaathi" },
+  "Language Bridge": { icon: GraduationCap, color: "bg-green-500 text-white", name: "IlmCatalyst" },
   "Safety & Policy": { icon: ShieldCheck, color: "bg-red-500 text-white", name: "Safety Agent" },
   "Document Q&A": { icon: FileText, color: "bg-teal-500 text-white", name: "Document Assistant" },
 };

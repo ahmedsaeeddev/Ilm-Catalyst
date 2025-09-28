@@ -6,7 +6,7 @@ import { AuthProvider } from '@/context/auth-context';
 import { ThemeProvider } from '@/context/theme-provider';
 
 export const metadata: Metadata = {
-  title: 'IlmSaathi - Your Adaptive Learning Companion',
+  title: 'IlmCatalyst - Your Adaptive Learning Companion',
   description:
     'An adaptive learning journey aligned with Pakistan’s national and provincial curriculum.',
 };
