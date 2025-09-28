@@ -9,8 +9,8 @@
     {
       "id": "avatar1",
       "description": "Avatar for a female teacher.",
-      "imageUrl": "https://images.unsplash.com/photo-1580894732444-84cf4b752363?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxmZW1hbGUlMjB0ZWFjaGVyfGVufDB8fHx8MTc1ODk1NDQ5MXww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "female teacher"
+      "imageUrl": "https://images.unsplash.com/photo-1696792989068-319f5e4fc36e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxM3x8YXllc2hhJTIwa2hhbnxlbnwwfHx8fDE3NTkwMzI2MzR8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "female professor"
     },
     {
       "id": "avatar2",
