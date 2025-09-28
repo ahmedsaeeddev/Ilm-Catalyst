@@ -88,7 +88,7 @@ export default function ChatPage() {
 
   const activeSession = sessions.find((s) => s.id === activeSessionId);
 
-  const handleFormSubmit = async (data: z.infer<typeof ChatFormSchema>) => {
+  const handleFormSubmit = async (data: z.infer<typeof ChatFormSchema>>) => {
     if (!activeSession || !user) return;
 
     const userMessage: Message = {
@@ -194,19 +194,22 @@ export default function ChatPage() {
   };
 
   const updateSession = (sessionId: string, updates: Partial<ChatSession>) => {
+    let updatedSession: ChatSession | null = null;
     setSessions((prev) =>
       prev.map((s) => {
         if (s.id === sessionId) {
-          const newSession = { ...s, ...updates, userId: user!.uid };
-          if (user) {
-            saveSessionToFirestore(user.uid, newSession);
-          }
-          return newSession;
+          updatedSession = { ...s, ...updates, userId: user!.uid };
+          return updatedSession;
         }
         return s;
       })
     );
-     // Trigger a re-render to scroll down
+
+    if (updatedSession && user) {
+      saveSessionToFirestore(user.uid, updatedSession);
+    }
+
+    // Trigger a re-render to scroll down
     setTimeout(() => {
       if (viewportRef.current) {
         viewportRef.current.scrollTop = viewportRef.current.scrollHeight;
