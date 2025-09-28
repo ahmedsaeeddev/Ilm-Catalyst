@@ -174,27 +174,30 @@ function SidebarContent({
 }
 
 export function ChatHistorySidebar(props: ChatHistorySidebarProps) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  const mergedProps = {
+    ...props,
+    isCollapsed: false, 
+    onToggle: () => setIsOpen(false),
+  };
+
   return (
     <>
       <div className={cn("hidden md:flex", props.className)}>
         <SidebarContent {...props} />
       </div>
-
-      <Sheet>
-        <SheetTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="md:hidden h-9 w-9"
-            onClick={props.onToggle}
-          >
-            <PanelLeft className="h-5 w-5" />
-          </Button>
-        </SheetTrigger>
-        <SheetContent side="left" className="p-0 w-64">
-           <SidebarContent {...props} isCollapsed={false} />
-        </SheetContent>
-      </Sheet>
+      
+      <div className="md:hidden">
+        <Sheet open={isOpen} onOpenChange={setIsOpen}>
+          <SheetTrigger asChild>
+             {/* This trigger is part of the main layout now */}
+          </SheetTrigger>
+          <SheetContent side="left" className="p-0 w-64">
+             <SidebarContent {...mergedProps} />
+          </SheetContent>
+        </Sheet>
+      </div>
     </>
   );
 }

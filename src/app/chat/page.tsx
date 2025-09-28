@@ -279,15 +279,9 @@ export default function ChatPage() {
              <CardHeader className="flex flex-row items-center justify-between p-4 md:p-6">
                <div className="flex items-center gap-3">
                  <div className="md:hidden">
-                    <ChatHistorySidebar
-                        sessions={sessions}
-                        activeSessionId={activeSessionId}
-                        onSessionSelect={setActiveSessionId}
-                        onNewSession={createNewSession}
-                        onDeleteSession={deleteSession}
-                        isCollapsed={true}
-                        onToggle={() => {}}
-                    />
+                    <Button variant="ghost" size="icon" onClick={() => setIsSidebarCollapsed(false)}>
+                        <PanelLeft className="h-5 w-5" />
+                    </Button>
                  </div>
                 <div className="hidden md:flex items-center gap-3">
                   <IlmCatalystLogo className="h-10 w-10" />
