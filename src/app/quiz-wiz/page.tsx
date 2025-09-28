@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -116,15 +115,20 @@ export default function QuizWizPage() {
   const currentQuestion = quiz?.[currentQuestionIndex];
 
   return (
-    <div className="flex-grow flex flex-col p-4 md:p-6 lg:p-8 overflow-auto">
-       <div className="max-w-4xl w-full mx-auto mb-4">
-        <Link href="/" passHref>
-          <Button variant="outline">
-            <ArrowLeft className="mr-2" />
-            Back to Chat
-          </Button>
-        </Link>
-      </div>
+    <div className="flex flex-col min-h-screen bg-background">
+       <header className="sticky top-0 z-50 w-full bg-background/80 backdrop-blur-sm border-b">
+        <div className="container mx-auto px-4">
+          <div className="flex items-center justify-start h-16">
+            <Link href="/" passHref>
+              <Button variant="outline">
+                <ArrowLeft className="mr-2" />
+                Back to Home
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </header>
+        <main className="flex-grow flex flex-col p-4 md:p-6 lg:p-8 overflow-auto">
       <Card className="max-w-4xl w-full mx-auto shadow-lg">
         <CardHeader>
           <div className="flex items-center gap-3">
@@ -289,6 +293,7 @@ export default function QuizWizPage() {
           )}
         </CardContent>
       </Card>
+      </main>
     </div>
   );
 }

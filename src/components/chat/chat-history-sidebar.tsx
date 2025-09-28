@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -97,7 +96,7 @@ export function ChatHistorySidebar({
                       <MessageSquare className="h-4 w-4 mr-2 flex-shrink-0" />
                       {!isCollapsed && (
                           <span className="truncate flex-grow text-left">
-                          {session.messages[1]?.content.toString().substring(0, 25) || session.messages[0]?.content.toString().substring(0, 25) || "New Chat"}
+                          {session.messages.find(m => m.agent === 'User')?.content.toString().substring(0, 25) || session.messages[0]?.content.toString().substring(0, 25) || "New Chat"}
                           </span>
                       )}
                       

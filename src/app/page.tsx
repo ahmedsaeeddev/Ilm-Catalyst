@@ -1,476 +1,230 @@
-
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { v4 as uuidv4 } from 'uuid';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import Image from 'next/image';
+import { motion } from 'framer-motion';
+import { ArrowRight, BrainCircuit, BookCopy, MessageSquare } from 'lucide-react';
 
-import type { Message, ChatSession, ResponseLength } from '@/lib/types';
-import {
-  runConversationalTutor,
-  runAskAboutDocument,
-  saveSessionToFirestore,
-  loadSessionsFromFirestore,
-  deleteSessionFromFirestore
-} from '@/app/actions';
-
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Form, FormControl, FormField, FormItem } from '@/components/ui/form';
-import { Textarea } from '@/components/ui/textarea';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
 import { IlmCatalystLogo } from '@/components/icons';
-import { ChatMessage } from '@/components/chat/chat-message';
-import { AgentTraceView } from '@/components/chat/agent-trace-view';
-import { ChatHistorySidebar } from '@/components/chat/chat-history-sidebar';
-import { Send, SlidersHorizontal, TextQuote, GraduationCap, Binary, FileUp, Paperclip } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { Slider } from '@/components/ui/slider';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { useAuth } from '@/context/auth-context';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
-const ChatFormSchema = z.object({
-  message: z.string().min(1, 'Message cannot be empty.'),
-});
+const heroImage = PlaceHolderImages.find(img => img.id === 'hero');
+const feature1Image = PlaceHolderImages.find(img => img.id === 'feature1');
+const feature2Image = PlaceHolderImages.find(img => img.id === 'feature2');
+const feature3Image = PlaceHolderImages.find(img => img.id === 'feature3');
 
-export default function Home() {
-  const [sessions, setSessions] = useState<ChatSession[]>([]);
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [gradeLevel, setGradeLevel] = useState(8);
-  const [responseLength, setResponseLength] = useState<ResponseLength>('Medium');
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
-
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const { toast } = useToast();
-  const { user, loading } = useAuth();
-  const router = useRouter();
-
-  const form = useForm<z.infer<typeof ChatFormSchema>>({
-    resolver: zodResolver(ChatFormSchema),
-    defaultValues: { message: '' },
-  });
-
-  useEffect(() => {
-    if (!loading && !user) {
-      router.push('/auth');
-    }
-  }, [user, loading, router]);
-
-  useEffect(() => {
-    if (user) {
-      const fetchSessions = async () => {
-        const userSessions = await loadSessionsFromFirestore(user.uid);
-        setSessions(userSessions);
-        if (userSessions.length > 0 && !activeSessionId) {
-          setActiveSessionId(userSessions[userSessions.length - 1].id);
-        } else if (userSessions.length === 0) {
-          createNewSession();
-        }
-      };
-      fetchSessions();
-    }
-  }, [user]);
-
-  useEffect(() => {
-    if (viewportRef.current) {
-      viewportRef.current.scrollTop = viewportRef.current.scrollHeight;
-    }
-  }, [sessions, activeSessionId]);
-
-  const activeSession = sessions.find((s) => s.id === activeSessionId);
-
-  const handleFormSubmit = async (data: z.infer<typeof ChatFormSchema>) => {
-    if (!activeSession || !user) return;
-
-    const userMessage: Message = {
-      id: uuidv4(),
-      agent: 'User',
-      content: data.message,
-    };
-
-    updateSession(activeSession.id, {
-      messages: [...activeSession.messages, userMessage],
-    });
-
-    form.reset();
-    setIsLoading(true);
-
-    const loadingMessage: Message = {
-      id: uuidv4(),
-      agent: 'System',
-      content: 'IlmCatalyst is thinking...',
-      isLoading: true,
-    };
-    
-    updateSession(activeSession.id, {
-        messages: [...activeSession.messages, userMessage, loadingMessage],
-    });
-    
-    try {
-      let result;
-      if (activeSession.document) {
-        result = await runAskAboutDocument(
-          activeSession.document.dataUri,
-          data.message
-        );
-      } else {
-        result = await runConversationalTutor(
-          data.message,
-          gradeLevel,
-          responseLength
-        );
-      }
-
-      const newTrace = [...(activeSession.trace || []), ...result.trace];
-
-      const agentResponseMessage: Message = {
-        id: uuidv4(),
-        agent: activeSession.document ? 'Document Q&A' : 'Language Bridge',
-        content: result.finalOutput,
-      };
-
-      const finalMessages = activeSession.messages.filter(m => m.isLoading);
-      finalMessages.push(userMessage, agentResponseMessage);
-
-      updateSession(activeSession.id, {
-        messages: finalMessages,
-        trace: newTrace,
-      });
-    } catch (error) {
-      console.error('Agent workflow error:', error);
-      const errorMessage: Message = {
-        id: uuidv4(),
-        agent: 'System',
-        content: 'An error occurred. Please try again.',
-      };
-      const finalMessages = activeSession.messages.filter(m => !m.isLoading);
-      finalMessages.push(userMessage, errorMessage);
-      updateSession(activeSession.id, { messages: finalMessages });
-      toast({
-        title: 'Error',
-        description: 'There was an error processing your request.',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsLoading(false);
-    }
+export default function LandingPage() {
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.2,
+      },
+    },
   };
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file && activeSessionId && user) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const dataUri = e.target?.result as string;
-        const updatedSession = { document: { name: file.name, dataUri } };
-        updateSession(activeSessionId, updatedSession);
-
-        const systemMessage: Message = {
-          id: uuidv4(),
-          agent: 'System',
-          content: `Attached document: "${file.name}". You can now ask questions about it.`,
-        };
-        
-        updateSession(activeSessionId, {
-            messages: [...(activeSession?.messages || []), systemMessage],
-        });
-
-        toast({
-          title: 'Document Uploaded',
-          description: `${file.name} is ready. You can start asking questions.`,
-        });
-      };
-      reader.readAsDataURL(file);
-    }
+  const itemVariants = {
+    hidden: { y: 20, opacity: 0 },
+    visible: {
+      y: 0,
+      opacity: 1,
+      transition: {
+        type: 'spring',
+        stiffness: 100,
+      },
+    },
   };
 
-  const updateSession = (sessionId: string, updates: Partial<ChatSession>) => {
-    setSessions((prev) =>
-      prev.map((s) => {
-        if (s.id === sessionId) {
-          const newSession = { ...s, ...updates, userId: user!.uid };
-          if (user) {
-            saveSessionToFirestore(user.uid, newSession);
-          }
-          return newSession;
-        }
-        return s;
-      })
-    );
-     // Trigger a re-render to scroll down
-    setTimeout(() => {
-      if (viewportRef.current) {
-        viewportRef.current.scrollTop = viewportRef.current.scrollHeight;
-      }
-    }, 0);
-  };
-  
-  const createNewSession = () => {
-    if (!user) return;
-    const newSession: ChatSession = {
-      id: uuidv4(),
-      userId: user.uid,
-      startTime: new Date().toISOString(),
-      messages: [
-        {
-          id: uuidv4(),
-          agent: 'System',
-          content: `Welcome to IlmCatalyst! I am your personal learning assistant. Ask me anything, or upload a document to get started.`,
-        },
-      ],
-      trace: [],
-    };
-    setSessions((prev) => [...prev, newSession]);
-    setActiveSessionId(newSession.id);
-    saveSessionToFirestore(user.uid, newSession);
-  };
-
-  const deleteSession = async (sessionId: string) => {
-    if (!user) return;
-    setSessions((prev) => prev.filter((s) => s.id !== sessionId));
-    if (activeSessionId === sessionId) {
-      const remainingSessions = sessions.filter((s) => s.id !== sessionId);
-      setActiveSessionId(
-        remainingSessions.length > 0
-          ? remainingSessions[remainingSessions.length - 1].id
-          : null
-      );
-       if (remainingSessions.length === 0) {
-        createNewSession();
-      }
-    }
-    await deleteSessionFromFirestore(user.uid, sessionId);
-  };
-
-  if (loading || !user) {
-    return <div className="flex h-screen items-center justify-center">Loading...</div>;
-  }
+  const featureCards = [
+    {
+      icon: MessageSquare,
+      title: 'Conversational Tutor',
+      description: 'Engage with an AI tutor that provides instant, personalized help across any subject, adapting to your learning style.',
+      image: feature1Image,
+    },
+    {
+      icon: BrainCircuit,
+      title: 'Quiz Wiz',
+      description: 'Generate custom quizzes on any topic with varying difficulty levels to test your knowledge and prepare for exams.',
+      image: feature2Image,
+    },
+    {
+      icon: BookCopy,
+      title: 'Offline Practice Packs',
+      description: 'Download curated question packs for offline study, ensuring you can learn anytime, anywhere.',
+      image: feature3Image,
+    },
+  ];
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex">
-      <ChatHistorySidebar
-        sessions={sessions}
-        activeSessionId={activeSessionId}
-        onSessionSelect={setActiveSessionId}
-        onNewSession={createNewSession}
-        onDeleteSession={deleteSession}
-        isCollapsed={isSidebarCollapsed}
-        onToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-      />
-       <div className="flex-grow flex flex-col p-2 md:p-4 lg:p-6 overflow-hidden relative">
-        <main className="h-full flex flex-col">
-          <Card className="flex-grow flex flex-col shadow-lg rounded-xl overflow-hidden">
-             <CardHeader className="flex flex-row items-center justify-between p-4 md:p-6">
-               <div className="flex items-center gap-3">
-                 <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-                    className="h-9 w-9 md:hidden"
-                  >
-                    <IlmCatalystLogo className="h-8 w-8" />
-                 </Button>
-                <div className="hidden md:flex items-center gap-3">
-                  <IlmCatalystLogo className="h-10 w-10" />
-                  <CardTitle className="font-headline text-xl md:text-2xl tracking-tight">
-                    IlmCatalyst
-                  </CardTitle>
-                </div>
-               </div>
-              <div className="absolute top-4 right-4 md:relative md:top-auto md:right-auto flex items-center gap-2">
-                {activeSession?.document && (
-                  <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground">
-                    <Paperclip className="h-4 w-4" />
-                    <span className="truncate max-w-[100px] sm:max-w-xs">
-                      {activeSession.document.name}
-                    </span>
-                  </div>
-                )}
-                 <div className="flex items-center gap-1 md:gap-2">
-                    <Dialog>
-                        <DialogTrigger asChild>
-                        <Button
-                            size="icon"
-                            variant="secondary"
-                            className="rounded-full shadow-lg h-9 w-9"
-                        >
-                            <SlidersHorizontal className="h-4 w-4" />
-                        </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle className="font-headline text-xl tracking-tight flex items-center gap-2">
-                            <SlidersHorizontal className="h-5 w-5 text-muted-foreground" />
-                            Controls
-                            </DialogTitle>
-                            <CardDescription>
-                            Adjust the AI's behavior to your needs.
-                            </CardDescription>
-                        </DialogHeader>
-                        <div className="space-y-6 pt-4">
-                            <div className="space-y-2">
-                            <input
-                                type="file"
-                                ref={fileInputRef}
-                                onChange={handleFileChange}
-                                className="hidden"
-                                accept=".pdf"
-                                disabled={!activeSession}
-                            />
-                            <Button
-                                onClick={() => fileInputRef.current?.click()}
-                                disabled={!activeSession}
-                                className="w-full"
-                            >
-                                <FileUp className="mr-2 h-5 w-5" />
-                                Upload PDF
-                            </Button>
-                            </div>
-                            <div className="space-y-2">
-                            <Label
-                                htmlFor="grade-level"
-                                className="flex items-center gap-2 text-sm font-medium"
-                            >
-                                <GraduationCap className="h-5 w-5 text-muted-foreground" />
-                                <span>Grade Level: {gradeLevel}</span>
-                            </Label>
-                            <Slider
-                                id="grade-level"
-                                min={1}
-                                max={12}
-                                step={1}
-                                value={[gradeLevel]}
-                                onValueChange={(value) => setGradeLevel(value[0])}
-                                disabled={!activeSession || !!activeSession.document}
-                            />
-                            </div>
-                            <div className="space-y-3">
-                            <Label className="flex items-center gap-2 text-sm font-medium">
-                                <TextQuote className="h-5 w-5 text-muted-foreground" />
-                                <span>Response Length</span>
-                            </Label>
-                            <RadioGroup
-                                value={responseLength}
-                                onValueChange={(value) =>
-                                setResponseLength(value as ResponseLength)
-                                }
-                                className="flex items-center space-x-4"
-                                disabled={!activeSession || !!activeSession.document}
-                            >
-                                <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="Short" id="short" />
-                                <Label htmlFor="short" className="font-normal">
-                                    Short
-                                </Label>
-                                </div>
-                                <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="Medium" id="medium" />
-                                <Label htmlFor="medium" className="font-normal">
-                                    Medium
-                                </Label>
-                                </div>
-                                <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="Detailed" id="detailed" />
-                                <Label htmlFor="detailed" className="font-normal">
-                                    Detailed
-                                </Label>
-                                </div>
-                            </RadioGroup>
-                            </div>
-                        </div>
-                        </DialogContent>
-                    </Dialog>
+    <div className="flex flex-col min-h-screen bg-background text-foreground">
+      {/* Header */}
+      <motion.header
+        initial={{ y: -100 }}
+        animate={{ y: 0 }}
+        transition={{ type: 'spring', stiffness: 50 }}
+        className="sticky top-0 z-50 w-full bg-background/80 backdrop-blur-sm"
+      >
+        <div className="container mx-auto px-4">
+          <div className="flex items-center justify-between h-20">
+            <Link href="/" className="flex items-center gap-2">
+              <IlmCatalystLogo className="h-10 w-10" />
+              <span className="text-xl font-bold tracking-tight">IlmCatalyst</span>
+            </Link>
+            <nav className="hidden md:flex items-center gap-2">
+              <Button variant="ghost" asChild>
+                <Link href="#features">Features</Link>
+              </Button>
+              <Button variant="ghost" asChild>
+                <Link href="/practice">Practice</Link>
+              </Button>
+               <Button variant="ghost" asChild>
+                <Link href="/quiz-wiz">Quiz Wiz</Link>
+              </Button>
+            </nav>
+            <Button asChild>
+              <Link href="/chat">Get Started</Link>
+            </Button>
+          </div>
+        </div>
+      </motion.header>
 
-                    <Dialog>
-                        <DialogTrigger asChild>
-                        <Button
-                            size="icon"
-                            variant="secondary"
-                            className="rounded-full shadow-lg h-9 w-9"
-                        >
-                            <Binary className="h-4 w-4" />
-                        </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-3xl h-[80vh] flex flex-col">
-                        <DialogHeader>
-                            <DialogTitle className="font-headline text-xl tracking-tight flex items-center gap-2">
-                            <Binary className="h-5 w-5 text-muted-foreground" />
-                            Agent Trace
-                            </DialogTitle>
-                        </DialogHeader>
-                        <div className="flex-grow overflow-hidden -mx-6 px-0">
-                            <AgentTraceView trace={activeSession?.trace || []} />
-                        </div>
-                        </DialogContent>
-                    </Dialog>
-                </div>
-              </div>
-            </CardHeader>
-            <Separator />
-            <CardContent className="flex-1 p-0 flex flex-col overflow-hidden">
-              <ScrollArea className="flex-grow p-4 md:p-6" viewportRef={viewportRef}>
-                <div className="space-y-6">
-                  {activeSession?.messages.map((msg) => (
-                    <ChatMessage key={msg.id} message={msg} />
-                  ))}
-                </div>
-              </ScrollArea>
-              <div className="p-4 bg-card rounded-b-xl border-t mt-auto">
-                <Form {...form}>
-                  <form
-                    onSubmit={form.handleSubmit(handleFormSubmit)}
-                    className="flex items-start gap-4"
-                  >
-                    <FormField
-                      control={form.control}
-                      name="message"
-                      render={({ field }) => (
-                        <FormItem className="flex-grow">
-                          <FormControl>
-                            <Textarea
-                              placeholder={
-                                activeSession?.document
-                                  ? `Ask about ${activeSession.document.name}...`
-                                  : 'Ask an educational question...'
-                              }
-                              className="resize-none"
-                              {...field}
-                              disabled={isLoading || !activeSession}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' && !e.shiftKey) {
-                                  e.preventDefault();
-                                  form.handleSubmit(handleFormSubmit)();
-                                }
-                              }}
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
+      {/* Main Content */}
+      <main className="flex-grow">
+        {/* Hero Section */}
+        <motion.section
+          className="relative py-24 md:py-32 text-center"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.8 }}
+        >
+          <div className="absolute inset-0 bg-grid-pattern opacity-5 dark:opacity-[0.08]"></div>
+           <div className="absolute inset-0 bg-gradient-to-b from-background via-transparent to-background"></div>
+          <div className="container mx-auto px-4 relative">
+            <motion.div variants={containerVariants} initial="hidden" animate="visible">
+              <motion.div variants={itemVariants}>
+                <h1 className="text-4xl md:text-6xl font-extrabold tracking-tighter mb-4 font-headline">
+                  Your Personal AI Learning Companion
+                </h1>
+              </motion.div>
+              <motion.p
+                variants={itemVariants}
+                className="max-w-3xl mx-auto text-lg md:text-xl text-muted-foreground mb-8"
+              >
+                IlmCatalyst offers an adaptive learning journey aligned with Pakistan’s
+                national curriculum. Chat with an AI tutor, generate quizzes, and access
+                practice packs to excel in your studies.
+              </motion.p>
+              <motion.div variants={itemVariants}>
+                <Button size="lg" asChild>
+                  <Link href="/chat">
+                    Start Learning Now <ArrowRight className="ml-2" />
+                  </Link>
+                </Button>
+              </motion.div>
+            </motion.div>
+          </div>
+        </motion.section>
+        
+        {heroImage && (
+             <motion.div 
+                className="relative container mx-auto px-4 -mt-16"
+                initial={{ opacity: 0, y: 50 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: 0.4 }}
+             >
+                <div className="relative aspect-[16/8] rounded-xl overflow-hidden shadow-2xl shadow-primary/10 border">
+                    <Image
+                        src={heroImage.imageUrl}
+                        alt={heroImage.description}
+                        fill
+                        className="object-cover"
+                        data-ai-hint={heroImage.imageHint}
+                        priority
                     />
-                    <Button
-                      type="submit"
-                      size="icon"
-                      disabled={isLoading || !activeSession}
-                      className="rounded-full flex-shrink-0"
-                    >
-                      <Send className="h-5 w-5" />
-                      <span className="sr-only">Send</span>
-                    </Button>
-                  </form>
-                </Form>
-              </div>
-            </CardContent>
-          </Card>
-        </main>
-      </div>
+                     <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
+                </div>
+            </motion.div>
+        )}
+
+
+        {/* Features Section */}
+        <motion.section
+          id="features"
+          className="py-24"
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.2 }}
+          variants={containerVariants}
+        >
+          <div className="container mx-auto px-4">
+            <motion.div variants={itemVariants} className="text-center mb-16">
+              <h2 className="text-3xl md:text-4xl font-bold tracking-tight font-headline">
+                A Smarter Way to Learn
+              </h2>
+              <p className="max-w-2xl mx-auto mt-4 text-muted-foreground">
+                Everything you need to master complex topics and ace your exams, all in one place.
+              </p>
+            </motion.div>
+
+            <div className="grid md:grid-cols-3 gap-8">
+              {featureCards.map((feature, index) => (
+                <motion.div
+                  key={index}
+                  variants={itemVariants}
+                  className="bg-card border rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-300 overflow-hidden group"
+                >
+                  <div className="p-8">
+                    <div className="flex items-center justify-center h-12 w-12 rounded-full bg-primary/10 text-primary mb-6">
+                        <feature.icon className="h-6 w-6" />
+                    </div>
+                    <h3 className="text-xl font-bold mb-2 font-headline">{feature.title}</h3>
+                    <p className="text-muted-foreground">{feature.description}</p>
+                  </div>
+                  {feature.image && (
+                    <div className="aspect-[16/9] overflow-hidden">
+                        <Image
+                            src={feature.image.imageUrl}
+                            alt={feature.image.description}
+                            width={600}
+                            height={400}
+                            className="object-cover w-full h-full transition-transform duration-500 group-hover:scale-105"
+                            data-ai-hint={feature.image.imageHint}
+                        />
+                    </div>
+                  )}
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </motion.section>
+      </main>
+
+      {/* Footer */}
+      <footer className="bg-muted/50 border-t">
+        <div className="container mx-auto px-4 py-8">
+          <div className="flex flex-col md:flex-row items-center justify-between">
+            <div className="flex items-center gap-2">
+              <IlmCatalystLogo className="h-8 w-8" />
+              <span className="font-semibold">IlmCatalyst</span>
+            </div>
+            <p className="text-sm text-muted-foreground mt-4 md:mt-0">
+              &copy; {new Date().getFullYear()} IlmCatalyst. All rights reserved.
+            </p>
+          </div>
+        </div>
+      </footer>
+      
+      {/* Background Grid Pattern CSS */}
+      <style jsx global>{`
+        .bg-grid-pattern {
+          background-image: linear-gradient(to right, hsl(var(--border)) 1px, transparent 1px),
+                            linear-gradient(to bottom, hsl(var(--border)) 1px, transparent 1px);
+          background-size: 3rem 3rem;
+        }
+      `}</style>
     </div>
   );
 }

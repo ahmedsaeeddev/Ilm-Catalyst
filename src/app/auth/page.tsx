@@ -27,7 +27,7 @@ export default function AuthPage() {
     e.preventDefault();
     try {
       await createUserWithEmailAndPassword(auth, email, password);
-      router.push('/');
+      router.push('/chat');
     } catch (error: any) {
       toast({ title: 'Sign-up Error', description: error.message, variant: 'destructive' });
     }
@@ -37,7 +37,7 @@ export default function AuthPage() {
     e.preventDefault();
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      router.push('/');
+      router.push('/chat');
     } catch (error: any) {
       toast({ title: 'Sign-in Error', description: error.message, variant: 'destructive' });
     }
@@ -47,7 +47,7 @@ export default function AuthPage() {
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
-      router.push('/');
+      router.push('/chat');
     } catch (error: any) {
        toast({ title: 'Google Sign-in Error', description: error.message, variant: 'destructive' });
     }
