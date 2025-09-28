@@ -69,9 +69,6 @@ export default function ChatPage() {
     defaultValues: { message: '' },
   });
 
-  useEffect(() => {
-    form.setValue('message', transcript);
-  }, [transcript, form]);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -106,7 +103,6 @@ export default function ChatPage() {
   const handleFormSubmit = async (data: z.infer<typeof ChatFormSchema>) => {
     if (!activeSession || !user) return;
 
-    stopListening();
 
     const userMessage: Message = {
       id: uuidv4(),
@@ -278,14 +274,14 @@ export default function ChatPage() {
     await deleteSessionFromFirestore(user.uid, sessionId);
   };
 
-  const startListening = () => SpeechRecognition.startListening({ continuous: true, language: 'en-US' });
+  const startListening = () => {
+    resetTranscript();
+    SpeechRecognition.startListening({ continuous: true, language: 'en-US' });
+  }
+
   const stopListening = () => {
     SpeechRecognition.stopListening();
-    if(transcript) {
-        form.setValue('message', transcript);
-        form.handleSubmit(handleFormSubmit)();
-    }
-    resetTranscript();
+    form.setValue('message', transcript);
   };
 
   if (loading || !user) {
