@@ -22,6 +22,7 @@ import { askAboutDocument } from '@/ai/flows/ask-about-document';
 import { generateQuiz } from '@/ai/flows/generate-quiz';
 import { textToSpeech } from '@/ai/flows/text-to-speech';
 import type { GenerateQuizInput, GenerateQuizOutput } from '@/lib/quiz-types';
+import type { TextToSpeechInput } from '@/lib/tts-types';
 import { db, auth, storage } from '@/lib/firebase';
 import { collection, doc, setDoc, getDocs, deleteDoc, query, orderBy, getDoc, where } from 'firebase/firestore';
 import { updateProfile, User } from 'firebase/auth';

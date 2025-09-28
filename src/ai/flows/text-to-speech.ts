@@ -3,24 +3,19 @@
  * @fileOverview Converts text to speech using Google's generative AI.
  *
  * - textToSpeech - A function that takes text and generates audio.
- * - TextToSpeechInput - The input type for the textToSpeech function.
- * - TextToSpeechOutput - The return type for the textToSpeech function.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import wav from 'wav';
 import { googleAI } from '@genkit-ai/googleai';
+import {
+  TextToSpeechInputSchema,
+  TextToSpeechOutputSchema,
+  type TextToSpeechInput,
+  type TextToSpeechOutput,
+} from '@/lib/tts-types';
 
-export const TextToSpeechInputSchema = z.object({
-  text: z.string().describe('The text to convert to speech.'),
-});
-export type TextToSpeechInput = z.infer<typeof TextToSpeechInputSchema>;
-
-export const TextToSpeechOutputSchema = z.object({
-  audioDataUri: z.string().describe('The base64 encoded data URI of the audio.'),
-});
-export type TextToSpeechOutput = z.infer<typeof TextToSpeechOutputSchema>;
 
 export async function textToSpeech(
   input: TextToSpeechInput
