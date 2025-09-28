@@ -56,7 +56,7 @@ export default function AuthPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
         <div className="flex items-center gap-3 mb-6">
-            <IlmCatalystLogo className="h-10 w-10 text-primary" />
+            <IlmCatalystLogo className="h-12 w-12" />
             <h1 className="font-headline text-4xl font-bold tracking-tight">
             IlmCatalyst
             </h1>

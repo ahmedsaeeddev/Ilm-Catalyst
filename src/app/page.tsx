@@ -267,7 +267,7 @@ export default function Home() {
           <Card className="flex-grow flex flex-col shadow-lg rounded-xl overflow-hidden">
             <CardHeader className="flex flex-row items-center justify-between">
               <div className="flex items-center gap-3">
-                <IlmCatalystLogo className="h-8 w-8 text-primary" />
+                <IlmCatalystLogo className="h-10 w-10" />
                 <CardTitle className="font-headline text-2xl tracking-tight">
                   IlmCatalyst
                 </CardTitle>
@@ -462,3 +462,5 @@ export default function Home() {
     </div>
   );
 }
+
+    
