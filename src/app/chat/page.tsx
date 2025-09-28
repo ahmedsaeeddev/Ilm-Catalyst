@@ -1,5 +1,6 @@
 
 'use client';
+import 'regenerator-runtime/runtime';
 
 import { useState, useRef, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
@@ -531,3 +532,5 @@ export default function ChatPage() {
     </div>
   );
 }
+
+    
