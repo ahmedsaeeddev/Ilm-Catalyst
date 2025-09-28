@@ -47,6 +47,7 @@ export default function ChatPage() {
   const [gradeLevel, setGradeLevel] = useState(8);
   const [responseLength, setResponseLength] = useState<ResponseLength>('Medium');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -194,27 +195,21 @@ export default function ChatPage() {
     }
   };
 
- const updateSession = (sessionId: string, updates: Partial<ChatSession>) => {
+  const updateSession = (sessionId: string, updates: Partial<ChatSession>) => {
     let updatedSession: ChatSession | undefined;
     const newSessions = sessions.map((s) => {
       if (s.id === sessionId) {
-        updatedSession = { ...s, ...updates };
+        updatedSession = { ...s, ...updates, id: sessionId };
         return updatedSession;
       }
       return s;
     });
+  
     setSessions(newSessions);
-
+  
     if (updatedSession && user) {
-        saveSessionToFirestore(user.uid, updatedSession);
+      saveSessionToFirestore(user.uid, updatedSession);
     }
-
-    // Trigger a re-render to scroll down
-    setTimeout(() => {
-      if (viewportRef.current) {
-        viewportRef.current.scrollTop = viewportRef.current.scrollHeight;
-      }
-    }, 0);
   };
   
   const createNewSession = () => {
@@ -263,11 +258,19 @@ export default function ChatPage() {
       <ChatHistorySidebar
         sessions={sessions}
         activeSessionId={activeSessionId}
-        onSessionSelect={setActiveSessionId}
-        onNewSession={createNewSession}
+        onSessionSelect={(id) => {
+          setActiveSessionId(id);
+          setIsMobileSidebarOpen(false);
+        }}
+        onNewSession={() => {
+          createNewSession();
+          setIsMobileSidebarOpen(false);
+        }}
         onDeleteSession={deleteSession}
         isCollapsed={isSidebarCollapsed}
         onToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        isMobileOpen={isMobileSidebarOpen}
+        onMobileToggle={setIsMobileSidebarOpen}
         className={cn(
           "bg-muted/50 transition-all duration-300 ease-in-out",
           isSidebarCollapsed ? "w-0 md:w-14" : "w-64"
@@ -279,7 +282,7 @@ export default function ChatPage() {
              <CardHeader className="flex flex-row items-center justify-between p-4 md:p-6">
                <div className="flex items-center gap-3">
                  <div className="md:hidden">
-                    <Button variant="ghost" size="icon" onClick={() => setIsSidebarCollapsed(false)}>
+                    <Button variant="ghost" size="icon" onClick={() => setIsMobileSidebarOpen(true)}>
                         <PanelLeft className="h-5 w-5" />
                     </Button>
                  </div>

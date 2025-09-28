@@ -24,7 +24,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { UserSettingsDialog } from './user-settings-dialog';
 import { ThemeToggle } from './theme-toggle';
-import { Sheet, SheetContent, SheetTrigger } from '../ui/sheet';
+import { Sheet, SheetContent } from '../ui/sheet';
 
 interface ChatHistorySidebarProps {
   sessions: ChatSession[];
@@ -34,6 +34,8 @@ interface ChatHistorySidebarProps {
   onDeleteSession: (id: string) => void;
   isCollapsed: boolean;
   onToggle: () => void;
+  isMobileOpen: boolean;
+  onMobileToggle: (open: boolean) => void;
   className?: string;
 }
 
@@ -45,7 +47,7 @@ function SidebarContent({
   onDeleteSession,
   isCollapsed,
   onToggle,
-}: ChatHistorySidebarProps) {
+}: Omit<ChatHistorySidebarProps, 'isMobileOpen' | 'onMobileToggle'>) {
   const { user, logout, userProfile } = useAuth();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
@@ -174,27 +176,26 @@ function SidebarContent({
 }
 
 export function ChatHistorySidebar(props: ChatHistorySidebarProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const { isMobileOpen, onMobileToggle, ...desktopProps } = props;
 
-  const mergedProps = {
-    ...props,
-    isCollapsed: false, 
-    onToggle: () => setIsOpen(false),
+  const mobileSheetProps = {
+    ...desktopProps,
+    isCollapsed: false,
+    onToggle: () => onMobileToggle(false),
   };
 
   return (
     <>
+      {/* Desktop Sidebar */}
       <div className={cn("hidden md:flex", props.className)}>
-        <SidebarContent {...props} />
+        <SidebarContent {...desktopProps} />
       </div>
-      
+
+      {/* Mobile Sidebar */}
       <div className="md:hidden">
-        <Sheet open={isOpen} onOpenChange={setIsOpen}>
-          <SheetTrigger asChild>
-             {/* This trigger is part of the main layout now */}
-          </SheetTrigger>
+        <Sheet open={isMobileOpen} onOpenChange={onMobileToggle}>
           <SheetContent side="left" className="p-0 w-64">
-             <SidebarContent {...mergedProps} />
+            <SidebarContent {...mobileSheetProps} />
           </SheetContent>
         </Sheet>
       </div>
